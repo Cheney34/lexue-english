@@ -25,9 +25,6 @@ object PathLogic {
         }
     }
 
-    /** 每个单元的最后一课（第 5、10、15… 课）是 Boss 关 */
-    fun isBoss(index: Int): Boolean = index >= 0 && index % LESSONS_PER_UNIT == LESSONS_PER_UNIT - 1
-
     fun isUnlocked(index: Int, done: Set<Int>): Boolean = index == 0 || index in done || (index - 1) in done
 
     /** 当前应学的课：第一节尚未完成的课；全部完成返回 -1 */

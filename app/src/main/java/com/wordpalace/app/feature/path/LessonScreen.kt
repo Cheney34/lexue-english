@@ -57,7 +57,6 @@ import com.wordpalace.app.ui.components.LeXueProgressBar
 import com.wordpalace.app.ui.components.PushButton
 import com.wordpalace.app.ui.components.SectionCard
 import kotlinx.coroutines.launch
-import kotlin.math.ceil
 
 /**
  * 多邻国风格关卡课程（2.8）：
@@ -77,7 +76,6 @@ fun LessonScreen(
     val speaker = rememberSpeaker()
     val ready by StudyStore.ready.collectAsStateWithLifecycle()
     val settings by StudyStore.settings.collectAsStateWithLifecycle()
-    val boss = PathLogic.isBoss(lessonIndex)
 
     var attempt by remember(lessonIndex) { mutableIntStateOf(0) }
     var idx by remember(lessonIndex) { mutableIntStateOf(0) }
@@ -88,28 +86,18 @@ fun LessonScreen(
     var maxCombo by remember(lessonIndex) { mutableIntStateOf(0) }
     var correctCount by remember(lessonIndex) { mutableIntStateOf(0) }
     var finished by remember(lessonIndex) { mutableStateOf(false) }
-    var failed by remember(lessonIndex) { mutableStateOf(false) }
     var cardIds by remember(lessonIndex) { mutableStateOf<Map<String, String>>(emptyMap()) }
 
-    val unitNumber = lessonIndex / PathLogic.LESSONS_PER_UNIT + 1
     val quiz: List<QuizQuestion> = remember(ready, settings.bookId, lessonIndex, attempt) {
         val b = (if (ready) StudyStore.bank else null) ?: return@remember emptyList()
         val all = b.bookEntries(settings.bookId)
         val lessons = PathLogic.lessons(all.map { it.word })
         val lesson = lessons.getOrNull(lessonIndex) ?: return@remember emptyList()
         val seed = lessonIndex * 7919L + 13L + attempt * 101L
-        if (boss) {
-            val unitWords = lessons.filter { it.unit == lesson.unit }.flatMap { it.words }.toSet()
-            val unitEntries = all.filter { it.word in unitWords }
-            val extra = all.filter { it.word !in unitWords }.shuffled(kotlin.random.Random(lessonIndex * 31 + 7 + attempt)).take(24)
-            LessonQuiz.buildBoss(unitEntries, extra, count = 12, seed = seed)
-        } else {
-            val entries = lesson.words.mapNotNull { w -> all.firstOrNull { it.word == w } }
-            val extra = all.filter { it.word !in lesson.words }.shuffled(kotlin.random.Random(lessonIndex * 31 + 7 + attempt)).take(24)
-            LessonQuiz.build(entries, extra, seed = seed)
-        }
+        val entries = lesson.words.mapNotNull { w -> all.firstOrNull { it.word == w } }
+        val extra = all.filter { it.word !in lesson.words }.shuffled(kotlin.random.Random(lessonIndex * 31 + 7 + attempt)).take(24)
+        LessonQuiz.build(entries, extra, seed = seed)
     }
-    val passNeed = if (boss) ceil(quiz.size * 0.8).toInt() else 0
 
     // 进入课程时为这节课的单词建卡（已有则只补全音标/释义），答完题才能记录复习调度与 XP
     LaunchedEffect(quiz, settings.bookId) {
@@ -124,8 +112,8 @@ fun LessonScreen(
 
     // 听力题出现时自动播放单词发音（可点「再听一遍」）
     val currentQ = quiz.getOrNull(idx)
-    LaunchedEffect(idx, quiz, finished, failed) {
-        if (!finished && !failed && currentQ != null && currentQ.kind == QuizKind.LISTEN) {
+    LaunchedEffect(idx, quiz, finished) {
+        if (!finished && currentQ != null && currentQ.kind == QuizKind.LISTEN) {
             speaker.speak(currentQ.word)
         }
     }
@@ -145,7 +133,7 @@ fun LessonScreen(
         } else {
             FeedbackSounds.playWrong(context)
             combo = 0
-            MistakeStore.recordWrong(q.word, q.trans, q.phonetic, if (boss) "Boss 关" else "学习路径")
+            MistakeStore.recordWrong(q.word, q.trans, q.phonetic, "学习路径")
         }
         val id = cardIds[q.word]
         if (id != null) {
@@ -156,30 +144,13 @@ fun LessonScreen(
     fun next() {
         if (!answered) return
         if (idx + 1 >= quiz.size) {
-            if (boss && correctCount < passNeed) {
-                failed = true
-            } else {
-                PathStore.complete(settings.bookId, lessonIndex)
-                finished = true
-            }
+            PathStore.complete(settings.bookId, lessonIndex)
+            finished = true
         } else {
             idx += 1
             selected = null
             answered = false
         }
-    }
-
-    fun retry() {
-        attempt += 1
-        idx = 0
-        selected = null
-        answered = false
-        xpEarned = 0
-        combo = 0
-        maxCombo = 0
-        correctCount = 0
-        finished = false
-        failed = false
     }
 
     Column(
@@ -195,10 +166,10 @@ fun LessonScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "退出课程")
             }
-            if (!finished && !failed && quiz.isNotEmpty()) {
+            if (!finished && quiz.isNotEmpty()) {
                 LeXueProgressBar(
                     progress = (idx + if (answered) 1 else 0).toFloat() / quiz.size.toFloat(),
-                    color = if (boss) DuoGold else DuoGreen,
+                    color = DuoGreen,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
@@ -210,7 +181,7 @@ fun LessonScreen(
                 )
             } else {
                 Text(
-                    text = if (boss) "👑 Boss 关 · 单元 $unitNumber" else "学习路径 · 第 ${lessonIndex + 1} 课",
+                    text = "学习路径 · 第 ${lessonIndex + 1} 课",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
@@ -228,40 +199,15 @@ fun LessonScreen(
                 Text(text = "正在装载词库…", style = MaterialTheme.typography.bodyMedium)
             }
 
-            failed -> SectionCard(title = "Boss 关挑战失败") {
+            finished -> SectionCard(title = "课程完成") {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(spacing.sm),
                 ) {
-                    Text(text = "💥", style = MaterialTheme.typography.headlineMedium)
-                    Text(text = "差一点就过关了！", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(text = "🎉", style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        text = "答对 $correctCount / ${quiz.size} 题 · Boss 关需要至少 $passNeed 题（80%）· +$xpEarned XP 已保留",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                    PushButton(
-                        text = "🔁 再挑战一次",
-                        onClick = { retry() },
-                        modifier = Modifier.fillMaxWidth(),
-                        containerColor = DuoGold,
-                        shadowColor = DuoGold.copy(alpha = 0.55f),
-                    )
-                    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("返回学习路径") }
-                }
-            }
-
-            finished -> SectionCard(title = if (boss) "Boss 关通过" else "课程完成") {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(spacing.sm),
-                ) {
-                    Text(text = if (boss) "👑" else "🎉", style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        text = if (boss) "Boss 关通过！第 ${lessonIndex + 1} 课完成" else "完成第 ${lessonIndex + 1} 课！",
+                        text = "完成第 ${lessonIndex + 1} 课！",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
@@ -284,15 +230,6 @@ fun LessonScreen(
             quiz.isNotEmpty() && currentQ != null -> {
                 val q = currentQ
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (boss) {
-                        Text(
-                            text = "👑 目标：答对 $passNeed / ${quiz.size} 题",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = DuoGold,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
                     if (combo >= 2) {
                         Text(
                             text = "🔥 连对 $combo 题！",
@@ -406,11 +343,7 @@ fun LessonScreen(
                                 Text(text = "释义：${q.trans}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             PushButton(
-                                text = when {
-                                    idx + 1 < quiz.size -> "继续"
-                                    boss -> "结算 Boss 关"
-                                    else -> "完成课程"
-                                },
+                                text = if (idx + 1 < quiz.size) "继续" else "完成课程",
                                 onClick = { next() },
                                 modifier = Modifier.fillMaxWidth(),
                                 containerColor = if (correct) DuoGreen else DuoRed,

@@ -296,7 +296,6 @@ private fun PathNode(
     val bg = when {
         done -> DuoGreen
         current && unlocked -> DuoBlue
-        unlocked && PathLogic.isBoss(lesson.index) -> DuoRed
         unlocked -> DuoGold
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
@@ -314,7 +313,6 @@ private fun PathNode(
                     done -> "✓"
                     !unlocked -> "🔒"
                     current -> "▶"
-                    PathLogic.isBoss(lesson.index) -> "👑"
                     else -> "${lesson.index + 1}"
                 },
                 color = if (unlocked) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -323,9 +321,9 @@ private fun PathNode(
             )
         }
         Text(
-            text = if (PathLogic.isBoss(lesson.index)) "Boss ${lesson.index + 1}" else "第 ${lesson.index + 1} 课",
+            text = "第 ${lesson.index + 1} 课",
             style = MaterialTheme.typography.labelSmall,
-            color = if (PathLogic.isBoss(lesson.index)) DuoRed else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

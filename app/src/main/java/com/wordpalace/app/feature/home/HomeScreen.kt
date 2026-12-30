@@ -260,13 +260,12 @@ fun HomeScreen(
                 )
                 val cur = currentLesson
                 if (cur >= 0 && cur < pathLessons.size) {
-                    val curBoss = PathLogic.isBoss(cur)
                     Text(
-                        text = if (curBoss) "下一关：👑 Boss 关 · 第 ${cur + 1} 课（单元 ${pathLessons[cur].unit}）" else "下一课：第 ${cur + 1} 课（单元 ${pathLessons[cur].unit}）",
+                        text = "下一课：第 ${cur + 1} 课（单元 ${pathLessons[cur].unit}）",
                         style = MaterialTheme.typography.titleMedium,
                     )
                     PushButton(
-                        text = if (curBoss) "⚔️ 挑战 Boss 关 · 第 ${cur + 1} 课" else "▶ 开始第 ${cur + 1} 课",
+                        text = "▶ 开始第 ${cur + 1} 课",
                         onClick = { onOpenLesson(cur) },
                         modifier = Modifier.fillMaxWidth(),
                         containerColor = DuoBlue,

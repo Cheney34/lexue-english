@@ -1,5 +1,7 @@
 package com.wordpalace.app.core.ai
 
+import android.util.Base64
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -91,6 +93,77 @@ object AiClient {
                 } else {
                     Result.success(content)
                 }
+            }
+        } catch (e: Exception) {
+            Result.failure(AiException(e.message?.take(120) ?: "请求失败"))
+        }
+    }
+
+    /** 2.9：视觉识图（OpenAI 兼容多模态 /chat/completions，content 数组传 data URL 图片），用于手写 OCR */
+    suspend fun chatVision(
+        config: AiConfig,
+        prompt: String,
+        imageBytes: ByteArray,
+        mime: String = "image/jpeg",
+        maxTokens: Int = 1500,
+        temperature: Double = 0.2,
+    ): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val key = config.apiKey.trim()
+            if (key.isEmpty()) return@withContext Result.failure(AiException("尚未配置 AI API Key"))
+            if (config.model.isBlank()) return@withContext Result.failure(AiException("尚未填写模型名称"))
+            val url = try {
+                URL(config.endpoint)
+            } catch (_: MalformedURLException) {
+                return@withContext Result.failure(AiException("Base URL 格式不正确：${config.endpoint}"))
+            }
+            val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 15_000
+                readTimeout = 90_000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $key")
+            }
+            val dataUrl = "data:$mime;base64," + Base64.encodeToString(imageBytes, Base64.NO_WRAP)
+            val content = JSONArray()
+                .put(JSONObject().put("type", "text").put("text", prompt))
+                .put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", dataUrl)))
+            val msg = JSONObject().put("role", "user").put("content", content)
+            val body = JSONObject()
+                .put("model", config.model.trim())
+                .put("temperature", temperature)
+                .put("max_tokens", maxTokens)
+                .put("stream", false)
+                .put("messages", JSONArray().put(msg))
+            try {
+                conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            } catch (e: IOException) {
+                return@withContext Result.failure(AiException(friendly(e)))
+            }
+            val code = try {
+                conn.responseCode
+            } catch (e: IOException) {
+                return@withContext Result.failure(AiException(friendly(e)))
+            }
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = try {
+                stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+            } catch (_: Exception) {
+                ""
+            }
+            if (code !in 200..299) {
+                val detail = extractError(text)
+                Result.failure(AiException(httpMessage(code) + if (detail.isNotEmpty()) "：$detail" else ""))
+            } else {
+                val out = try {
+                    JSONObject(text).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")
+                        ?.optString("content", "")?.trim().orEmpty()
+                } catch (_: Exception) {
+                    ""
+                }
+                if (out.isEmpty()) Result.failure(AiException("AI 返回内容为空，可能该模型不支持图片输入")) else Result.success(out)
             }
         } catch (e: Exception) {
             Result.failure(AiException(e.message?.take(120) ?: "请求失败"))

@@ -17,7 +17,6 @@ data class QuizQuestion(
  * 关卡式课程题目生成（2.8）：
  * - 普通课：每课 8 个词，题型交替「英→中」「中→英」，每 4 题插入 1 道听力题（听发音选中文意思）
  * - 听力专项：buildListening() 生成 N 道纯听力四选一题
- * - Boss 关：buildBoss() 从整个单元的词里随机抽 12 题（听力 / 英→中 / 中→英混合）
  * 干扰项优先从同课/同单元单词里取，不够再从词书其余单词补齐。
  */
 object LessonQuiz {
@@ -52,26 +51,6 @@ object LessonQuiz {
         val picked = words.shuffled(rnd).take(count)
         val allSources = (picked + extraPool.shuffled(rnd))
         return picked.map { w -> makeQuestion(w, QuizKind.LISTEN, allSources, rnd) }
-    }
-
-    fun buildBoss(
-        unitWords: List<WordEntry>,
-        extraPool: List<WordEntry>,
-        count: Int = 12,
-        seed: Long = 23L,
-    ): List<QuizQuestion> {
-        if (unitWords.isEmpty()) return emptyList()
-        val rnd = Random(seed)
-        val picked = unitWords.distinctBy { it.word }.shuffled(rnd).take(count)
-        val allSources = (unitWords.distinctBy { it.word } + extraPool.shuffled(rnd))
-        return picked.mapIndexed { i, w ->
-            val kind = when {
-                i % 3 == 0 -> QuizKind.LISTEN
-                i % 2 == 0 -> QuizKind.ZH
-                else -> QuizKind.EN
-            }
-            makeQuestion(w, kind, allSources, rnd)
-        }
     }
 
     private fun makeQuestion(

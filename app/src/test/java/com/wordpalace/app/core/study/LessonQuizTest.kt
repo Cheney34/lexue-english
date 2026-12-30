@@ -37,18 +37,13 @@ class LessonQuizTest {
     }
 
     @Test
-    fun listeningAndBossQuestionSets() {
+    fun listeningQuestionSets() {
         val regular = LessonQuiz.build(lesson, pool, seed = 3L)
         assertEquals(listOf(QuizKind.ZH, QuizKind.EN, QuizKind.ZH, QuizKind.LISTEN), regular.take(4).map { it.kind })
         assertEquals("释义4", regular[3].answer)
         val listening = LessonQuiz.buildListening(lesson, pool, count = 8, seed = 5L)
         assertEquals(8, listening.size)
         assertTrue(listening.all { it.kind == QuizKind.LISTEN && it.options.size == 4 && it.options.contains(it.answer) })
-        val boss = LessonQuiz.buildBoss(lesson + pool, pool, count = 12, seed = 9L)
-        assertEquals(12, boss.size)
-        assertTrue(boss.any { it.kind == QuizKind.LISTEN })
-        assertTrue(boss.map { it.word }.toSet().size == 12)
-        assertEquals(boss, LessonQuiz.buildBoss(lesson + pool, pool, count = 12, seed = 9L))
     }
 
     @Test

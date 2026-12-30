@@ -1,5 +1,7 @@
 package com.wordpalace.app.feature.library
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -79,6 +81,9 @@ fun OcrScreen(
     var aiError by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     var usedAi by remember { mutableStateOf(false) }
+    var pickedUri by remember { mutableStateOf<Uri?>(null) }
+    var aiOcrLoading by remember { mutableStateOf(false) }
+    var aiOcrError by remember { mutableStateOf<String?>(null) }
 
     fun runOcr(uri: Uri) {
         ocrLoading = true
@@ -102,7 +107,50 @@ fun OcrScreen(
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) runOcr(uri)
+        if (uri != null) {
+            pickedUri = uri
+            aiOcrError = null
+            usedAi = false
+            runOcr(uri)
+        }
+    }
+
+    fun runAiVision() {
+        val uri = pickedUri ?: return
+        if (aiOcrLoading) return
+        val cfg = AiConfigStore.config.value
+        if (!cfg.isConfigured) {
+            aiOcrError = "尚未配置 AI API：需要配置支持图片（视觉）的模型，如 gpt-4o、qwen-vl-max、glm-4v 等"
+            return
+        }
+        aiOcrLoading = true
+        aiOcrError = null
+        scope.launch {
+            val bytes = withContext(Dispatchers.IO) { compressForAi(context, uri) }
+            if (bytes == null) {
+                aiOcrLoading = false
+                aiOcrError = "读取图片失败，请换一张图片"
+                return@launch
+            }
+            val prompt = "请把这张图片里的所有手写或印刷文字完整识别出来，保持原有的换行与分段；只输出识别到的文字本身，不要解释，也不要增删内容。"
+            val res = AiClient.chatVision(config = cfg, prompt = prompt, imageBytes = bytes, mime = "image/jpeg", maxTokens = 1500)
+            aiOcrLoading = false
+            res.fold(
+                onSuccess = { text ->
+                    val cleaned = text.trim()
+                    if (cleaned.isEmpty()) {
+                        aiOcrError = "AI 没有识别到文字，换一张更清晰的图片试试"
+                    } else {
+                        content = cleaned
+                        usedAi = true
+                        aiDraft = null
+                        aiError = null
+                        if (title.isBlank()) title = "AI 识图笔记 " + SimpleDateFormat("MM-dd HH:mm", Locale.US).format(Date())
+                    }
+                },
+                onFailure = { aiOcrError = it.message ?: "AI 识图失败" },
+            )
+        }
     }
 
     fun runAiOrganize() {
@@ -151,10 +199,25 @@ fun OcrScreen(
 
         SectionCard(title = "1. 选择笔记图片") {
             Text(
-                text = "离线 Tesseract（eng + chi_sim 模型）识别中文 / 英文 / 数字印刷体，不需要联网；选图后自动识别。",
+                text = "离线 Tesseract（eng + chi_sim 模型）识别中文 / 英文 / 数字印刷体，不需要联网；选图后自动识别。手写、歪斜或花体字请用下面的「AI 识图」。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (pickedUri != null) {
+                OutlinedButton(
+                    onClick = { runAiVision() },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !aiOcrLoading,
+                ) { Text(if (aiOcrLoading) "AI 正在识图…" else "🤖 AI 识图（手写 / 复杂排版）") }
+                aiOcrError?.let {
+                    Text(text = "⚠ $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+                Text(
+                    text = "AI 识图会把图片发给你配置的视觉模型（如 gpt-4o / qwen-vl / glm-4v），可识别手写文字，按服务商计费；离线 Tesseract 不支持手写。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             PushButton(
                 text = if (ocrLoading) "正在识别图片…" else "📷 选择图片并识别",
                 onClick = { picker.launch("image/*") },
@@ -271,5 +334,22 @@ fun OcrScreen(
             shadowColor = DuoGreenShadow,
             enabled = !saving && content.isNotBlank(),
         )
+    }
+}
+
+/** 压缩图片到最长边 1600px 的 JPEG（85%），用于 AI 视觉识图 */
+private fun compressForAi(context: android.content.Context, uri: Uri): ByteArray? {
+    return try {
+        val bmp = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return null
+        val maxSide = maxOf(bmp.width, bmp.height)
+        val scaled = if (maxSide > 1600) {
+            val ratio = 1600f / maxSide
+            Bitmap.createScaledBitmap(bmp, (bmp.width * ratio).toInt().coerceAtLeast(1), (bmp.height * ratio).toInt().coerceAtLeast(1), true)
+        } else bmp
+        val out = java.io.ByteArrayOutputStream()
+        scaled.compress(Bitmap.CompressFormat.JPEG, 85, out)
+        out.toByteArray()
+    } catch (_: Exception) {
+        null
     }
 }
