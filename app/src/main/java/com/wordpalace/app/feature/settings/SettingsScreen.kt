@@ -19,6 +19,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -46,6 +47,8 @@ import com.wordpalace.app.core.gamify.GamifyLogic
 import com.wordpalace.app.core.gamify.GamifyStore
 import com.wordpalace.app.core.reminder.ReminderSettings
 import com.wordpalace.app.core.reminder.ReminderStore
+import com.wordpalace.app.core.speech.SpeechEngine
+import com.wordpalace.app.core.speech.SpeechEngineStore
 import com.wordpalace.app.core.study.DailyLogic
 import com.wordpalace.app.core.study.StudyStore
 import com.wordpalace.app.ui.components.SectionCard
@@ -76,6 +79,7 @@ fun SettingsScreen(
     val aiConfig by AiConfigStore.config.collectAsStateWithLifecycle()
     val reminder by ReminderStore.settings.collectAsStateWithLifecycle()
     val gamify by GamifyStore.state.collectAsStateWithLifecycle()
+    val speechEngine by SpeechEngineStore.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val bookName = books.firstOrNull { it.id == study.bookId }?.name ?: study.bookId
 
@@ -225,6 +229,51 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+
+        // ---------- 语音识别引擎 ----------
+        SectionCard(title = "语音识别引擎") {
+            SpeechEngine.entries.forEach { e ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { SpeechEngineStore.setEngine(e) }
+                        .padding(vertical = spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(
+                        selected = speechEngine == e,
+                        onClick = { SpeechEngineStore.setEngine(e) },
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = spacing.xs),
+                    ) {
+                        Text(text = e.label, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = e.desc,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            when {
+                speechEngine == SpeechEngine.AI && !aiConfig.isTranscriptionConfigured ->
+                    Text(
+                        text = "⚠ AI 语音识别需要先在「AI 接口设置」填写 API Key 与语音转文字模型（如 whisper-1）。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+
+                speechEngine == SpeechEngine.OFFLINE ->
+                    Text(
+                        text = "离线引擎内置英文模型 vosk-model-small-en-us-0.15（68MB），首次使用自动解包到应用目录，完全无需联网；中文语音笔记会自动改用 AI（已配置时）或系统引擎。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+            }
         }
 
         // ---------- 学习提醒 ----------

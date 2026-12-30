@@ -19,18 +19,18 @@ class SpeechListener(
     private val onPartial: (String) -> Unit = {},
     private val onFinal: (String) -> Unit = {},
     private val onError: (String) -> Unit = {},
-) {
+) : SpeechSession {
     private val appContext = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
 
-    fun isAvailable(): Boolean = try {
+    override fun isAvailable(): Boolean = try {
         SpeechRecognizer.isRecognitionAvailable(appContext)
     } catch (_: Exception) {
         false
     }
 
-    fun start() {
+    override fun start() {
         main.post {
             if (!isAvailable()) {
                 onError("本机没有可用的语音识别服务")
@@ -57,7 +57,7 @@ class SpeechListener(
         }
     }
 
-    fun stop() {
+    override fun stop() {
         main.post {
             try {
                 recognizer?.stopListening()
@@ -66,7 +66,7 @@ class SpeechListener(
         }
     }
 
-    fun destroy() {
+    override fun destroy() {
         main.post {
             try {
                 recognizer?.cancel()

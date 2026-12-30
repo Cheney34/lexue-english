@@ -14,6 +14,7 @@ import com.wordpalace.app.core.datastore.ThemeState
 import com.wordpalace.app.core.design.LeXueTheme
 import com.wordpalace.app.core.gamify.GamifyStore
 import com.wordpalace.app.core.reminder.ReminderStore
+import com.wordpalace.app.core.speech.SpeechEngineStore
 import com.wordpalace.app.core.study.LegacyMigration
 import com.wordpalace.app.core.study.StudyStore
 import com.wordpalace.app.ui.LeXueApp
@@ -32,6 +33,7 @@ class LeXueActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         GamifyStore.init(applicationContext)
         AiConfigStore.init(applicationContext)
+        SpeechEngineStore.init(applicationContext)
         ReminderStore.init(applicationContext)
         StudyStore.init(applicationContext)
         ReminderStore.apply(applicationContext)

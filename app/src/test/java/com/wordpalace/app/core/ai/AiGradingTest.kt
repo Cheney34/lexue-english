@@ -32,6 +32,30 @@ class AiGradingTest {
     }
 
     @Test
+    fun `transcription endpoint is derived from the same base url`() {
+        assertEquals(
+            "https://api.openai.com/v1/audio/transcriptions",
+            AiConfig.transcriptionEndpointFor("https://api.openai.com/v1"),
+        )
+        assertEquals(
+            "https://api.deepseek.com/v1/audio/transcriptions",
+            AiConfig.transcriptionEndpointFor("https://api.deepseek.com"),
+        )
+        assertEquals(
+            "https://proxy.example.com/openai/audio/transcriptions",
+            AiConfig.transcriptionEndpointFor("https://proxy.example.com/openai/chat/completions"),
+        )
+        assertEquals("", AiConfig.transcriptionEndpointFor("   "))
+    }
+
+    @Test
+    fun `transcription requires api key base url and stt model`() {
+        assertTrue(AiConfig(apiKey = "sk-x").isTranscriptionConfigured)
+        assertTrue(!AiConfig(apiKey = "sk-x", sttModel = "").isTranscriptionConfigured)
+        assertTrue(!AiConfig(apiKey = "", sttModel = "whisper-1").isTranscriptionConfigured)
+    }
+
+    @Test
     fun `config is configured only when key base and model are present`() {
         assertTrue(AiConfig(apiKey = "sk-x").isConfigured)
         assertTrue(!AiConfig(apiKey = "").isConfigured)

@@ -60,6 +60,7 @@ fun AiSettingsScreen(
     var baseUrl by remember { mutableStateOf(saved.baseUrl) }
     var apiKey by remember { mutableStateOf(saved.apiKey) }
     var model by remember { mutableStateOf(saved.model) }
+    var sttModel by remember { mutableStateOf(saved.sttModel) }
     var showKey by remember { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -111,15 +112,24 @@ fun AiSettingsScreen(
                 singleLine = true,
                 shape = MaterialTheme.shapes.large,
             )
+            OutlinedTextField(
+                value = sttModel,
+                onValueChange = { sttModel = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("语音转文字模型（可选）") },
+                supportingText = { Text("用于「语音识别引擎 → AI」，需服务商支持 /audio/transcriptions，如 whisper-1") },
+                singleLine = true,
+                shape = MaterialTheme.shapes.large,
+            )
             Text(
-                text = "实际请求地址：${AiConfig.endpointFor(baseUrl).ifEmpty { "（未填写）" }}",
+                text = "对话地址：${AiConfig.endpointFor(baseUrl).ifEmpty { "（未填写）" }}\n语音识别地址：${AiConfig.transcriptionEndpointFor(baseUrl).ifEmpty { "（未填写）" }}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             PushButton(
                 text = "保存配置",
                 onClick = {
-                    AiConfigStore.save(AiConfig(baseUrl = baseUrl, apiKey = apiKey, model = model))
+                    AiConfigStore.save(AiConfig(baseUrl = baseUrl, apiKey = apiKey, model = model, sttModel = sttModel))
                     message = "已保存：${AiConfigStore.maskKey(apiKey)} · ${AiConfigStore.config.value.model}"
                     messageOk = true
                 },
@@ -132,7 +142,7 @@ fun AiSettingsScreen(
                     if (!testing) {
                         testing = true
                         message = null
-                        val cfg = AiConfig(baseUrl = baseUrl, apiKey = apiKey, model = model)
+                        val cfg = AiConfig(baseUrl = baseUrl, apiKey = apiKey, model = model, sttModel = sttModel)
                         AiConfigStore.save(cfg)
                         scope.launch {
                             val r = AiClient.chat(
@@ -172,7 +182,7 @@ fun AiSettingsScreen(
             Text(
                 text = "• 支持任何 OpenAI 兼容的 /chat/completions 对话接口，不绑定特定厂商。\n" +
                     "• API Key 只保存在本机私有存储，不写入日志、源码或 Git，也不会随数据备份导出。\n" +
-                    "• 当前 AI 用途：单词扩展讲解（词条详情页）、造句批改（拼写 / 读写评练习）。",
+                    "• 当前 AI 用途：单词扩展讲解（词条详情页）、造句批改（拼写 / 读写评练习）、AI 语音转文字（/audio/transcriptions，需服务商支持）。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

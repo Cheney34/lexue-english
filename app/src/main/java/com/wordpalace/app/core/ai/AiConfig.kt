@@ -10,11 +10,19 @@ data class AiConfig(
     val baseUrl: String = "https://api.openai.com/v1",
     val apiKey: String = "",
     val model: String = "gpt-4o-mini",
+    val sttModel: String = "whisper-1",
 ) {
     val isConfigured: Boolean
         get() = apiKey.isNotBlank() && baseUrl.isNotBlank() && model.isNotBlank()
 
+    /** 语音转文字（/audio/transcriptions）是否可用：至少要有 Key、Base URL 与语音模型名 */
+    val isTranscriptionConfigured: Boolean
+        get() = apiKey.isNotBlank() && baseUrl.isNotBlank() && sttModel.isNotBlank()
+
     val endpoint: String get() = endpointFor(baseUrl)
+
+    /** 语音转文字接口地址（由 Base URL 推导：/chat/completions → /audio/transcriptions） */
+    val transcriptionEndpoint: String get() = transcriptionEndpointFor(baseUrl)
 
     companion object {
         /**
@@ -32,6 +40,17 @@ data class AiConfig(
                 else -> "$b/v1/chat/completions"
             }
         }
+
+        /** 与 [endpointFor] 同一套规则推导 /audio/transcriptions 地址 */
+        fun transcriptionEndpointFor(baseUrl: String): String {
+            val b = baseUrl.trim().trimEnd('/')
+            if (b.isEmpty()) return ""
+            return when {
+                b.endsWith("/chat/completions") -> b.removeSuffix("/chat/completions") + "/audio/transcriptions"
+                b.endsWith("/v1") -> "$b/audio/transcriptions"
+                else -> "$b/v1/audio/transcriptions"
+            }
+        }
     }
 }
 
@@ -44,6 +63,7 @@ object AiConfigStore {
     private const val K_BASE = "baseUrl"
     private const val K_KEY = "apiKey"
     private const val K_MODEL = "model"
+    private const val K_STT_MODEL = "sttModel"
 
     private var appContext: Context? = null
 
@@ -66,6 +86,7 @@ object AiConfigStore {
             baseUrl = sp.getString(K_BASE, d.baseUrl)?.ifBlank { d.baseUrl } ?: d.baseUrl,
             apiKey = sp.getString(K_KEY, "") ?: "",
             model = sp.getString(K_MODEL, d.model)?.ifBlank { d.model } ?: d.model,
+            sttModel = sp.getString(K_STT_MODEL, d.sttModel)?.ifBlank { d.sttModel } ?: d.sttModel,
         )
     }
 
@@ -74,12 +95,14 @@ object AiConfigStore {
             baseUrl = config.baseUrl.trim().ifEmpty { AiConfig().baseUrl },
             apiKey = config.apiKey.trim(),
             model = config.model.trim().ifEmpty { AiConfig().model },
+            sttModel = config.sttModel.trim().ifEmpty { AiConfig().sttModel },
         )
         _config.value = clean
         prefs()?.edit()
             ?.putString(K_BASE, clean.baseUrl)
             ?.putString(K_KEY, clean.apiKey)
             ?.putString(K_MODEL, clean.model)
+            ?.putString(K_STT_MODEL, clean.sttModel)
             ?.apply()
     }
 

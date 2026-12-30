@@ -13,6 +13,8 @@
 | [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | JPEG 编解码（`libjpeg.so`，由 Tesseract4Android 预编译提供） | BSD-3-Clause / IJG | [`LICENSES/libjpeg-turbo-LICENSE.md`](LICENSES/libjpeg-turbo-LICENSE.md) |
 | [libpng](http://www.libpng.org/pub/png/libpng.html) | PNG 编解码（`libpngx.so`，由 Tesseract4Android 预编译提供） | libpng-2.0 | [`LICENSES/libpng-LICENSE.txt`](LICENSES/libpng-LICENSE.txt) |
 | [TodayInHistory](https://github.com/PrintNow/TodayInHistory) | 「历史上的今天」条目（`app/assets/data/history_today.json`，经筛选/清洗） | MIT（Copyright © 2020 Chuwen，数据源自维基百科） | [`LICENSES/TodayInHistory-LICENSE.txt`](LICENSES/TodayInHistory-LICENSE.txt) |
+| [Vosk API / vosk-android](https://github.com/alphacep/vosk-api) 0.3.47 | 离线语音识别引擎（Gradle 依赖 `com.alphacephei:vosk-android:0.3.47` 与 `net.java.dev.jna:jna:5.13.0`） | Apache-2.0（JNA 为 LGPL-2.1/Apache-2.0 双许可） | [`LICENSES/Vosk-LICENSE.txt`](LICENSES/Vosk-LICENSE.txt)、[`LICENSES/JNA-LICENSE.txt`](LICENSES/JNA-LICENSE.txt) |
+| [Vosk 模型 vosk-model-small-en-us-0.15](https://alphacephei.com/vosk/models) | 离线英文识别模型 `app/assets/model-en-us/`（68MB，随 APK 打包，校验来源为官方 alphacephei.com 同尺寸 41,205,931 字节 zip） | Apache-2.0 | 同 Vosk-LICENSE |
 
 ## 说明
 
@@ -26,6 +28,7 @@
 - 在线查词使用公开接口（有道词典公开接口、dictionaryapi.dev）与公开翻译接口，
   仅用于用户主动查询，不缓存、不再分发其内容。
 - 应用图标由 `tools/make_icon.py` 脚本绘制生成，为原创作品。
+- 离线语音识别模型 `app/assets/model-en-us/` 来自 Vosk 官方发布的 `vosk-model-small-en-us-0.15`（Apache-2.0），未修改模型内容，仅附加 `uuid` 版本标记文件供 Vosk 的 StorageService 做解包缓存。
 - `app/assets/data/history_today.json` 由 TodayInHistory 的 `history_in_today.json` 筛选生成（仅保留事件类、1600–2025 年、科技/文化/体育/地理等中性题材，去除时政军事内容），`quotes.json` 与 `facts.json` 为本项目整理编写（名言归原作者，事实为百科常识条目的概述）。
 
 ## 商标

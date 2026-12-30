@@ -48,7 +48,7 @@ import com.wordpalace.app.core.ai.AiGrading
 import com.wordpalace.app.core.design.DuoBlue
 import com.wordpalace.app.core.design.DuoBlueShadow
 import com.wordpalace.app.core.design.LocalLeXueSpacing
-import com.wordpalace.app.core.speech.SpeechListener
+import com.wordpalace.app.core.speech.SpeechSessionFactory
 import com.wordpalace.app.core.speech.rememberSpeaker
 import com.wordpalace.app.core.study.StudyStore
 import com.wordpalace.app.core.study.cardStateLabel
@@ -96,9 +96,9 @@ fun WordDetailScreen(
         if (granted) showVoice = true else voiceError = "需要麦克风权限才能语音记笔记"
     }
 
-    // 语音转文字（笔记）：zh-CN 识别，结果追加到卡片 note
+    // 语音转文字（笔记）：zh-CN 识别，结果追加到卡片 note（引擎按「我的 → 语音识别引擎」自动选择）
     val voiceListener = remember {
-        SpeechListener(
+        SpeechSessionFactory.create(
             context = context.applicationContext,
             languageTag = "zh-CN",
             onPartial = { voicePartial = it },

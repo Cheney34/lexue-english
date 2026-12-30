@@ -29,6 +29,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.content.ContextCompat
 import com.wordpalace.app.core.design.DuoBlue
 import com.wordpalace.app.core.design.DuoBlueShadow
@@ -37,12 +38,13 @@ import com.wordpalace.app.core.design.DuoGreen
 import com.wordpalace.app.core.design.DuoRed
 import com.wordpalace.app.core.speech.PronounceResult
 import com.wordpalace.app.core.speech.PronunciationScore
-import com.wordpalace.app.core.speech.SpeechListener
+import com.wordpalace.app.core.speech.SpeechEngineStore
+import com.wordpalace.app.core.speech.SpeechSessionFactory
 import com.wordpalace.app.ui.components.PushButton
 
 /**
- * 跟读评测面板：麦克风 → 系统语音识别（en-US）→ 与目标单词做编辑距离对齐 → 0~100 分 + 逐字母着色。
- * 需要 RECORD_AUDIO 运行权限（首次点击时申请）。
+ * 跟读评测面板：麦克风 → 语音识别引擎（默认离线 Vosk，可在「我的 → 语音识别引擎」切换系统 / AI）→
+ * 与目标单词做编辑距离对齐 → 0~100 分 + 逐字母着色。需要 RECORD_AUDIO 运行权限（首次点击时申请）。
  */
 @Composable
 fun PronunciationChecker(
@@ -59,9 +61,10 @@ fun PronunciationChecker(
     var partial by remember(word) { mutableStateOf("") }
     var result by remember(word) { mutableStateOf<PronounceResult?>(null) }
     var error by remember(word) { mutableStateOf<String?>(null) }
+    val engine by SpeechEngineStore.state.collectAsStateWithLifecycle()
 
-    val listener = remember(word) {
-        SpeechListener(
+    val listener = remember(word, engine) {
+        SpeechSessionFactory.create(
             context = context.applicationContext,
             languageTag = "en-US",
             onPartial = { partial = it },
@@ -76,7 +79,7 @@ fun PronunciationChecker(
             },
         )
     }
-    DisposableEffect(word) {
+    DisposableEffect(word, engine) {
         onDispose { listener.destroy() }
     }
 
@@ -85,7 +88,7 @@ fun PronunciationChecker(
         result = null
         partial = ""
         if (!listener.isAvailable()) {
-            error = "本机没有可用的语音识别服务"
+            error = "当前没有可用的语音识别服务"
             return
         }
         listening = true
@@ -105,7 +108,7 @@ fun PronunciationChecker(
         val r = result
         if (r == null) {
             Text(
-                text = "读出这个单词，系统会识别并打分",
+                text = "读出这个单词，识别后自动打分",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

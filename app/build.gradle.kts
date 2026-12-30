@@ -37,6 +37,10 @@ android {
         targetSdk = 34       // Phase 1 保持与上游一致
         versionCode = appVersionCode
         versionName = appVersionName
+        // 2.2：Vosk 离线语音库自带 4 个 ABI 的 .so，仅保留 arm64-v8a（Xiaomi 17 / 主流新机），控制包体积
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     signingConfigs {
@@ -116,6 +120,13 @@ dependencies {
 
     // 上游离线 OCR：与 build.sh 的 JAVA_LIBS 同一个 jar（只做编译与打包，不升级）
     implementation(files(rootProject.file("libs/tesseract4android.jar")))
+
+    // 2.2：离线语音识别（Vosk）；模型打包在 assets/model-en-us（vosk-model-small-en-us-0.15）
+    // JNA 必须用 @aar 并排除 vosk 自带的传递依赖：Gradle 同时解析到 aar 与 jar 两个变体会导致重复类
+    implementation(libs.vosk.android) {
+        exclude(group = "net.java.dev.jna", module = "jna")
+    }
+    implementation("net.java.dev.jna:jna:5.13.0@aar")
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

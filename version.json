@@ -2,10 +2,24 @@
   "appName": "乐学",
   "appNameEn": "LexueEnglish",
   "packageName": "com.wordpalace.app",
-  "versionCode": 12,
-  "versionName": "2.1.0",
+  "versionCode": 13,
+  "versionName": "2.2.0",
   "buildDate": "2026-12-30",
   "history": [
+    {
+      "version": "2.2.0",
+      "code": 13,
+      "date": "2026-12-30",
+      "title": "乐学 2.2：语音识别引擎可切换——默认离线 Vosk 英文模型（无需联网/Google），另支持系统引擎与 AI 语音转文字",
+      "changes": [
+        "跟读评测新增离线语音识别引擎：内置 Vosk 英文小模型 vosk-model-small-en-us-0.15（Apache-2.0，68MB，首次使用解包到应用目录），完全本地运行，不依赖 Google 网络",
+        "「我的 → 语音识别引擎」可三选一：离线引擎（Vosk，默认）/ 系统引擎（原 Google 或厂商服务）/ AI 语音转文字（OpenAI 兼容 /audio/transcriptions，如 whisper-1）",
+        "AI 接口设置新增「语音转文字模型」字段（默认 whisper-1），自动推导 /audio/transcriptions 地址；AI 引擎中英文均可识别",
+        "中文语音笔记在离线引擎下自动改用 AI（已配置时）或系统引擎；离线 Vosk 仅用于英文跟读评测",
+        "仅打包 arm64-v8a 原生库（Vosk + Tesseract），控制包体积；新增 WAV 编码、Vosk 模型加载缓存与静音端点检测（说完自动停止并上传）",
+        "新增单测：语音引擎默认值/回退逻辑、WAV 头格式、/audio/transcriptions 地址推导与配置判定"
+      ]
+    },
     {
       "version": "2.1.0",
       "code": 12,
