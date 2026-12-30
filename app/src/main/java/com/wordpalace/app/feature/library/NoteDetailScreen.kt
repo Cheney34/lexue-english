@@ -1,5 +1,6 @@
 package com.wordpalace.app.feature.library
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -86,6 +87,19 @@ fun NoteDetailScreen(
         }
     }
 
+    // 2.5：空白笔记（从未写入正文）返回时自动删除，不在文库留垃圾
+    fun leave() {
+        if (note != null && note.content.isBlank() && content.isBlank()) {
+            scope.launch {
+                LibraryStore.deleteNote(noteId)
+                onBack()
+            }
+        } else {
+            onBack()
+        }
+    }
+    BackHandler { leave() }
+
     fun runAiOrganize() {
         if (aiLoading || content.isBlank()) return
         val cfg = AiConfigStore.config.value
@@ -123,7 +137,7 @@ fun NoteDetailScreen(
         verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = { leave() }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
             }
             Text(text = "笔记", style = MaterialTheme.typography.headlineSmall)

@@ -2,10 +2,25 @@
   "appName": "乐学",
   "appNameEn": "LexueEnglish",
   "packageName": "com.wordpalace.app",
-  "versionCode": 15,
-  "versionName": "2.4.0",
+  "versionCode": 16,
+  "versionName": "2.5.0",
   "buildDate": "2026-12-30",
   "history": [
+    {
+      "version": "2.5.0",
+      "code": 16,
+      "date": "2026-12-30",
+      "title": "乐学 2.5：RSS 应用内阅读 + 备份与恢复（本地文件 / WebDAV）+ 空白笔记自动清理",
+      "changes": [
+        "RSS 应用内阅读原文：条目页新增「📖 在应用内阅读全文」，原生抓取原文网页（15s/20s 超时、3MB 上限、自动识别 UTF-8/GBK 等字符集），提取标题与正文段落（优先 <article>，剔除脚本/样式/导航/页脚），支持重新抓取、AI 翻译正文（前 4000 字符）、浏览器打开兜底；动态渲染或付费墙页面会说明原因",
+        "备份与恢复：我的 → 数据与备份 → 备份与恢复；本地 SAF 导出/导入 JSON 备份（建议文件名 lexue-backup-日期.json），恢复前二次确认",
+        "WebDAV 云备份：可配置目录地址、用户名、应用密码、文件名（默认 lexue-backup.json），PUT 上传 / GET 下载并恢复，Basic 认证，支持坚果云 / Nextcloud 等；密码仅存本机 SharedPreferences(lexue_backup)，不写入备份",
+        "备份内容：单词卡、每日学习与冲刺记录、打卡积分、个人文库笔记、短文已读/收藏、语音与提醒设置；明确排除 AI API Key（lexue_ai）；恢复时逐文件校验 JSON 后原子写入并重载各 Store 内存状态",
+        "文库空白笔记自动删除：新建空白笔记后未输入任何正文就返回（顶栏返回或系统返回手势），笔记自动删除，不再在文库留下空条目",
+        "新增单测：WebArticleExtractor 5 项（article 优先、去脚本、段落兜底、字符集识别、空页）、WebDavConfig 3 项 URL 归一；共 61 项单测",
+        "仍待真机验证：RSS 原文抓取成功率、SAF 文件选择、WebDAV 实际连通与鉴权"
+      ]
+    },
     {
       "version": "2.4.0",
       "code": 15,

@@ -44,6 +44,8 @@ import com.wordpalace.app.core.ai.AiConfigStore
 import com.wordpalace.app.core.ai.AiGrading
 import com.wordpalace.app.core.design.DuoBlue
 import com.wordpalace.app.core.design.DuoBlueShadow
+import com.wordpalace.app.core.design.DuoGreen
+import com.wordpalace.app.core.design.DuoGreenShadow
 import com.wordpalace.app.core.design.LocalLeXueSpacing
 import com.wordpalace.app.core.reading.FeedRepository
 import com.wordpalace.app.core.reading.RssItem
@@ -173,6 +175,7 @@ fun FeedItemScreen(
     index: Int,
     onBack: () -> Unit,
     onOpenAiSettings: () -> Unit,
+    onOpenReader: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalLeXueSpacing.current
@@ -249,6 +252,15 @@ fun FeedItemScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+
+            PushButton(
+                text = "📖 在应用内阅读全文",
+                onClick = onOpenReader,
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = DuoGreen,
+                shadowColor = DuoGreenShadow,
+                height = 48.dp,
+            )
 
             PushButton(
                 text = "🌐 在浏览器打开原文",

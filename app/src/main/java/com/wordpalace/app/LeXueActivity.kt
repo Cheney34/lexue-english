@@ -15,6 +15,7 @@ import com.wordpalace.app.core.design.LeXueTheme
 import com.wordpalace.app.core.gamify.GamifyStore
 import com.wordpalace.app.core.library.LibraryStore
 import com.wordpalace.app.core.reading.ReadingStore
+import com.wordpalace.app.core.backup.WebDavStore
 import com.wordpalace.app.core.reminder.ReminderStore
 import com.wordpalace.app.core.sound.FeedbackSounds
 import com.wordpalace.app.core.speech.SpeechEngineStore
@@ -42,6 +43,7 @@ class LeXueActivity : ComponentActivity() {
         FeedbackSounds.init(applicationContext)
         LibraryStore.init(applicationContext)
         ReadingStore.init(applicationContext)
+        WebDavStore.init(applicationContext)
         ReminderStore.init(applicationContext)
         StudyStore.init(applicationContext)
         ReminderStore.apply(applicationContext)

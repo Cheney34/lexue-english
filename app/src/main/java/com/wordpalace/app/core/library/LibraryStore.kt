@@ -47,6 +47,10 @@ object LibraryStore {
         }
     }
 
+    fun reload() {
+        synchronized(lock) { _notes.value = load() }
+    }
+
     private fun dir(): File = File(appContext!!.filesDir, FILE_DIR).apply { if (!exists()) mkdirs() }
 
     private fun load(): List<LibraryNote> {

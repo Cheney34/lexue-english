@@ -91,6 +91,10 @@ object GamifyStore {
     fun awardForGrade(grade: Int, dayKey: String = DailyLogic.dayKey()): Int =
         addXp(GamifyLogic.xpForGrade(grade), dayKey)
 
+    fun reload() {
+        synchronized(lock) { _state.value = read() }
+    }
+
     fun setGoal(goal: Int) {
         synchronized(lock) {
             val next = _state.value.copy(

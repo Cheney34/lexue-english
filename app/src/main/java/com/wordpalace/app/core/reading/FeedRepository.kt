@@ -114,6 +114,43 @@ object FeedRepository {
         }
     }
 
+    /** 2.5：应用内阅读——拉取原文网页并提取标题 + 段落（失败时调用方提供浏览器打开兜底） */
+    suspend fun fetchArticle(url: String): Result<ExtractedArticle> = withContext(Dispatchers.IO) {
+        try {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 15_000
+                readTimeout = 20_000
+                instanceFollowRedirects = true
+                setRequestProperty(
+                    "User-Agent",
+                    "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0 Mobile Safari/537.36"
+                )
+                setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+            }
+            val code = try {
+                conn.responseCode
+            } catch (e: Exception) {
+                return@withContext Result.failure(IllegalStateException(friendly(e)))
+            }
+            if (code !in 200..299) {
+                return@withContext Result.failure(IllegalStateException("原文页面返回 HTTP $code"))
+            }
+            val bytes = conn.inputStream.use { readLimited(it, 3_000_000) }
+            val head = bytes.copyOfRange(0, minOf(2048, bytes.size))
+            val charset = WebArticleExtractor.detectCharset(conn.contentType, head)
+            val html = String(bytes, charset)
+            val article = WebArticleExtractor.extract(html)
+            if (article.paragraphs.isEmpty()) {
+                Result.failure(IllegalStateException("没能从原页面提取出正文（可能是动态渲染或付费墙页面）"))
+            } else {
+                Result.success(article)
+            }
+        } catch (e: Exception) {
+            Result.failure(IllegalStateException(friendly(e)))
+        }
+    }
+
     private fun friendly(e: Exception): String = when (e) {
         is SocketTimeoutException -> "连接超时，稍后重试"
         is UnknownHostException -> "无法解析域名（可能被网络屏蔽）"

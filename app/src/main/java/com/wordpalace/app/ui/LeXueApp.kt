@@ -28,6 +28,8 @@ import com.wordpalace.app.feature.notebook.NotebookScreen
 import com.wordpalace.app.feature.practice.SpellScreen
 import com.wordpalace.app.feature.reading.ArticleScreen
 import com.wordpalace.app.feature.reading.FeedItemScreen
+import com.wordpalace.app.feature.reading.WebReaderScreen
+import com.wordpalace.app.feature.backup.BackupScreen
 import com.wordpalace.app.feature.reading.FeedScreen
 import com.wordpalace.app.feature.reading.ReadingScreen
 import com.wordpalace.app.feature.review.ReviewSessionScreen
@@ -131,7 +133,11 @@ fun LeXueApp(
                     onOpenAiSettings = { navController.navigate("ai/settings") },
                     onOpenLibrary = { navController.navigate(LeXueDestination.LIBRARY.route) },
                     onOpenOcr = { navController.navigate("ocr") },
+                    onOpenBackup = { navController.navigate("backup") },
                 )
+            }
+            composable("backup") {
+                BackupScreen(onBack = { navController.popBackStack() })
             }
             composable(ROUTE_DICT) {
                 DictScreen(onOpenWord = { word -> navController.navigate("word/${Uri.encode(word)}") })
@@ -216,6 +222,23 @@ fun LeXueApp(
                 val url = Uri.decode(entry.arguments?.getString("url") ?: "")
                 val index = entry.arguments?.getString("index")?.toIntOrNull() ?: 0
                 FeedItemScreen(
+                    url = url,
+                    index = index,
+                    onBack = { navController.popBackStack() },
+                    onOpenAiSettings = { navController.navigate("ai/settings") },
+                    onOpenReader = { navController.navigate("reader/${Uri.encode(url)}/$index") },
+                )
+            }
+            composable(
+                route = "reader/{url}/{index}",
+                arguments = listOf(
+                    navArgument("url") { type = NavType.StringType },
+                    navArgument("index") { type = NavType.StringType },
+                ),
+            ) { entry ->
+                val url = Uri.decode(entry.arguments?.getString("url") ?: "")
+                val index = entry.arguments?.getString("index")?.toIntOrNull() ?: 0
+                WebReaderScreen(
                     url = url,
                     index = index,
                     onBack = { navController.popBackStack() },

@@ -80,6 +80,24 @@ object StudyStore {
         }
     }
 
+    /** 2.5：备份恢复后从磁盘重新加载（卡片 / 每日统计 / 设置） */
+    fun reloadFromDisk() {
+        try {
+            val c = loadCardsFromDisk()
+            val d = loadDailyFromDisk()
+            synchronized(lock) {
+                _cards.value = c
+                _daily.value = d
+                _settings.value = readSettings()
+            }
+            try {
+                LeXueWidgetProvider.refresh(appContext)
+            } catch (_: Exception) {
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     // ------------------------------------------------------------------ 设置
 
     private fun readSettings(): StudySettings {

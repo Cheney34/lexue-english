@@ -94,6 +94,10 @@ object ReadingStore {
         }
     }
 
+    fun reload() {
+        synchronized(lock) { loadState() }
+    }
+
     private fun stateFile(): File =
         File(File(appContext!!.filesDir, FILE_DIR).apply { if (!exists()) mkdirs() }, FILE_NAME)
 

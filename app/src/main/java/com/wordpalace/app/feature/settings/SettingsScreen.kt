@@ -74,6 +74,7 @@ fun SettingsScreen(
     onOpenAiSettings: () -> Unit = {},
     onOpenLibrary: () -> Unit = {},
     onOpenOcr: () -> Unit = {},
+    onOpenBackup: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalLeXueSpacing.current
@@ -359,6 +360,15 @@ fun SettingsScreen(
                 title = "笔记 OCR 识别",
                 subtitle = "选图片 → 离线 Tesseract 中文/英文 OCR → （可选）AI 整理 → 保存到文库",
                 onClick = onOpenOcr,
+            )
+        }
+
+        // ---------- 数据与备份 ----------
+        SectionCard(title = "数据与备份") {
+            SettingsRow(
+                title = "备份与恢复",
+                subtitle = "本地导出/导入 + WebDAV 云备份（不含 AI API Key）",
+                onClick = onOpenBackup,
             )
         }
 
