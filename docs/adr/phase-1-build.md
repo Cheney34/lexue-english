@@ -97,7 +97,7 @@ export ANDROID_HOME=…/android-sdk JAVA_HOME=…/jdk-17.0.21.1+2
 - [ ] 测试 Compose 与 Legacy 页面来回导航：**无真机/模拟器**，交互（点击进旧版、返回键、主题切换写盘、动态取色）未做运行时验证，仅静态渲染预览 + 编译 + 单测
 
 ## 7. 已知缺口 / 待确认
-1. 无真机/模拟器：Compose↔Legacy 导航、动态取色、主题持久化只过了编译、单测与 `android preview render` 静态预览（布局/浅深色已目检），交互未人工验收。
+1. 真机验证（2026-12-30，Xiaomi 17 / HyperOS 4.0 API 37，adb）：用发布密钥（与手机上已装 1.3.1 同一证书 SHA-256 `37e9d3db…f8db`）签名的 release APK 经 `adb install -r` 覆盖安装成功（firstInstallTime 不变、数据保留）；冷启动 `LeXueActivity` 正常，Compose 首页与系统深色/动态取色渲染正常，无崩溃；系统「应用信息」页显示新图标（书页 + 星火自适应图标，经 MIUI 圆角遮罩）与「乐学」。`MainActivity` 为 `exported=false` 已由 `adb shell am start -n com.wordpalace.app/.MainActivity` 被拒（SecurityException）反向确认。**未验证**：点击交互（Compose↔Legacy 跳转、主题切换写盘、动态取色开关）——MIUI 默认禁止 adb 注入输入事件（需开「USB 调试（安全设置）」），留给机主手动验收。
 2. 应用名 / 图标（2026-12-30 已按确认改名）：`version.json` 与 `app/assets/www/version.json` 的 `appName`、`app/res/values/strings.xml` 的 `app_name` 均改为「乐学」；新增自适应图标 `app/res/mipmap-anydpi-v26/ic_launcher.xml`（background = `drawable/ic_launcher_background.xml` 品牌蓝竖向渐变；foreground = `drawable/ic_launcher_foreground.xml`，翻开的书 + 金色四角星火，主体收在 66dp 安全区内；monochrome 复用 foreground）。minSdk 26 起自适应图标全量生效；`tools/make_icon.py` 同步改成同一套矢量几何（书页 + 星火 + 同一渐变），重生成 `mipmap-*dpi/ic_launcher.png`（48/72/96/144/192）作资源兜底；`test/test-runner.js` 与 `test/site/test-runner.js` 的 appName 断言同步改为「乐学」。旧版 WebView 页面内文案（`index.html` 标题栏「乐学英语」等）未动，留待 P5 旧模块原生化时统一。
 3. 版本号：Gradle 同样读 `version.json`（1.3.1 / 10）；D4 的 2.0.0 / 11 在首个 2.0 发布前修改（届时 build.sh 版本一起变）。
 4. debug APK 24 MB、12 个 dex（未混淆）；release 需开 R8（Phase 6）。
