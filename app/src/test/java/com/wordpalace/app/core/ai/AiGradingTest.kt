@@ -100,6 +100,8 @@ class AiGradingTest {
         val sp = AiGrading.sentencePrompt("apple", "I like apple.")
         assertTrue(sp.contains("apple") && sp.contains("I like apple.") && sp.contains("\"score\""))
         assertTrue(AiGrading.wordPrompt("apple").contains("apple"))
+        val lp = AiGrading.libraryPrompt("Unit 1 notes apple")
+        assertTrue(lp.contains("Unit 1 notes apple") && lp.contains("标题：") && lp.contains("生词表"))
     }
 
     @Test

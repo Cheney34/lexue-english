@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
@@ -49,6 +50,9 @@ import com.wordpalace.app.core.reminder.ReminderSettings
 import com.wordpalace.app.core.reminder.ReminderStore
 import com.wordpalace.app.core.speech.SpeechEngine
 import com.wordpalace.app.core.speech.SpeechEngineStore
+import com.wordpalace.app.core.speech.TtsEngine
+import com.wordpalace.app.core.speech.TtsEngineStore
+import com.wordpalace.app.core.speech.rememberSpeaker
 import com.wordpalace.app.core.study.DailyLogic
 import com.wordpalace.app.core.study.StudyStore
 import com.wordpalace.app.ui.components.SectionCard
@@ -67,6 +71,8 @@ fun SettingsScreen(
     onOpenBooks: () -> Unit,
     onOpenNotebook: () -> Unit,
     onOpenAiSettings: () -> Unit = {},
+    onOpenLibrary: () -> Unit = {},
+    onOpenOcr: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalLeXueSpacing.current
@@ -80,6 +86,8 @@ fun SettingsScreen(
     val reminder by ReminderStore.settings.collectAsStateWithLifecycle()
     val gamify by GamifyStore.state.collectAsStateWithLifecycle()
     val speechEngine by SpeechEngineStore.state.collectAsStateWithLifecycle()
+    val ttsEngine by TtsEngineStore.state.collectAsStateWithLifecycle()
+    val speaker = rememberSpeaker()
     val scope = rememberCoroutineScope()
     val bookName = books.firstOrNull { it.id == study.bookId }?.name ?: study.bookId
 
@@ -274,6 +282,64 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
             }
+        }
+
+        // ---------- 朗读语音（TTS） ----------
+        SectionCard(title = "朗读语音（TTS）") {
+            TtsEngine.entries.forEach { e ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { TtsEngineStore.setEngine(e) }
+                        .padding(vertical = spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(
+                        selected = ttsEngine == e,
+                        onClick = { TtsEngineStore.setEngine(e) },
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = spacing.xs),
+                    ) {
+                        Text(text = e.label, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = e.desc,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            OutlinedButton(
+                onClick = { speaker.speak("Hello! Welcome to Lexue. Let's learn English together.") },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("🔊 试听当前语音") }
+            Text(
+                text = if (ttsEngine == TtsEngine.NATURAL) {
+                    "当前：自然语音 Piper en_US-amy-medium（离线）；首次朗读会先加载模型 1–2 秒，加载失败会自动回退系统语音。"
+                } else {
+                    "当前：系统语音（手机自带 TTS）。"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        // ---------- 笔记与文库 ----------
+        SectionCard(title = "笔记与文库") {
+            SettingsRow(
+                title = "个人文库",
+                subtitle = "OCR / AI 整理 / 手写笔记都存在这里",
+                onClick = onOpenLibrary,
+            )
+            HorizontalDivider()
+            SettingsRow(
+                title = "笔记 OCR 识别",
+                subtitle = "选图片 → 离线 Tesseract 英文 OCR → （可选）AI 整理 → 保存到文库",
+                onClick = onOpenOcr,
+            )
         }
 
         // ---------- 学习提醒 ----------

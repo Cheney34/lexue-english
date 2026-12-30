@@ -15,6 +15,9 @@
 | [TodayInHistory](https://github.com/PrintNow/TodayInHistory) | 「历史上的今天」条目（`app/assets/data/history_today.json`，经筛选/清洗） | MIT（Copyright © 2020 Chuwen，数据源自维基百科） | [`LICENSES/TodayInHistory-LICENSE.txt`](LICENSES/TodayInHistory-LICENSE.txt) |
 | [Vosk API / vosk-android](https://github.com/alphacep/vosk-api) 0.3.47 | 离线语音识别引擎（Gradle 依赖 `com.alphacephei:vosk-android:0.3.47` 与 `net.java.dev.jna:jna:5.13.0`） | Apache-2.0（JNA 为 LGPL-2.1/Apache-2.0 双许可） | [`LICENSES/Vosk-LICENSE.txt`](LICENSES/Vosk-LICENSE.txt)、[`LICENSES/JNA-LICENSE.txt`](LICENSES/JNA-LICENSE.txt) |
 | [Vosk 模型 vosk-model-small-en-us-0.15](https://alphacephei.com/vosk/models) | 离线英文识别模型 `app/assets/model-en-us/`（68MB，随 APK 打包，校验来源为官方 alphacephei.com 同尺寸 41,205,931 字节 zip） | Apache-2.0 | 同 Vosk-LICENSE |
+| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) v1.13.8 | 离线神经网络语音合成推理（`libs/sherpa-onnx-1.13.8.aar`，含 onnxruntime） | Apache-2.0 | [`LICENSES/sherpa-onnx-LICENSE.txt`](LICENSES/sherpa-onnx-LICENSE.txt) |
+| [Piper 语音模型 `vits-piper-en_US-amy-medium`](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) | 自然语音模型 `app/assets/tts-model-en-us/`（en_US-amy-medium.onnx 61MB + tokens.txt + espeak-ng-data 19MB） | 模型源自 Piper / MycroftAI mimic3-voices（许可见模型 MODEL_CARD 说明） | 见模型 MODEL_CARD |
+| [espeak-ng](https://github.com/espeak-ng/espeak-ng) | 音素化数据 `app/assets/tts-model-en-us/espeak-ng-data/` | GPL-3.0 | [`LICENSES/espeak-ng-COPYING.txt`](LICENSES/espeak-ng-COPYING.txt) |
 
 ## 说明
 
@@ -28,6 +31,7 @@
 - 在线查词使用公开接口（有道词典公开接口、dictionaryapi.dev）与公开翻译接口，
   仅用于用户主动查询，不缓存、不再分发其内容。
 - 应用图标由 `tools/make_icon.py` 脚本绘制生成，为原创作品。
+- 离线语音合成：`app/assets/tts-model-en-us/` 来自 Piper 语音 `vits-piper-en_US-amy-medium`（Official sherpa-onnx tts-models 发布包，未修改）；`espeak-ng-data` 为 espeak-ng 的 GPL-3.0 数据，仅随本机离线使用。
 - 离线语音识别模型 `app/assets/model-en-us/` 来自 Vosk 官方发布的 `vosk-model-small-en-us-0.15`（Apache-2.0），未修改模型内容，仅附加 `uuid` 版本标记文件供 Vosk 的 StorageService 做解包缓存。
 - `app/assets/data/history_today.json` 由 TodayInHistory 的 `history_in_today.json` 筛选生成（仅保留事件类、1600–2025 年、科技/文化/体育/地理等中性题材，去除时政军事内容），`quotes.json` 与 `facts.json` 为本项目整理编写（名言归原作者，事实为百科常识条目的概述）。
 

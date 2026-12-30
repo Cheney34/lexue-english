@@ -40,6 +40,19 @@ object AiGrading {
 用简洁的 Markdown 列表输出，中文讲解，总字数不超过 220 字。
         """.trimIndent()
 
+    /** 2.3：把 OCR / 草稿整理成可复习的文库笔记（结果作为草稿展示，用户确认后才保存） */
+    fun libraryPrompt(text: String): String =
+        """
+请把下面这段 OCR 识别出的学习笔记整理成清晰、可复习的笔记：
+- 修正明显的 OCR 断词 / 错字（不确定的地方保留原样，不要编造）
+- 第一行写「标题：…」
+- 用分点提炼要点与关键词；如有英文生词或例句，整理成「生词表」
+- 用简洁的 Markdown 输出，不要额外解释
+
+原始文本：
+$text
+        """.trimIndent()
+
     private val SCORE = Regex(""""score"\s*:\s*(\d{1,3})""")
     private val CORRECTED = Regex(""""corrected"\s*:\s*"((?:\\.|[^"\\])*)"""")
     private val COMMENT = Regex(""""comment"\s*:\s*"((?:\\.|[^"\\])*)"""")

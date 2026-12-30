@@ -78,6 +78,8 @@ fun HomeScreen(
     onOpenSpell: () -> Unit,
     onOpenSentence: () -> Unit,
     onOpenSpeak: () -> Unit,
+    onOpenLibrary: () -> Unit = {},
+    onOpenOcr: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalLeXueSpacing.current
@@ -359,6 +361,25 @@ fun HomeScreen(
                 subtitle = "${stats.total} 个 · 已掌握 ${stats.mastered}",
                 modifier = Modifier.weight(1f),
                 onClick = onOpenNotebook,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            QuickEntry(
+                emoji = "🗂️",
+                title = "个人文库",
+                subtitle = "OCR 笔记 · AI 整理成文库",
+                modifier = Modifier.weight(1f),
+                onClick = onOpenLibrary,
+            )
+            QuickEntry(
+                emoji = "📷",
+                title = "笔记 OCR",
+                subtitle = "拍/选笔记图片 → 离线识字 → AI 整理",
+                modifier = Modifier.weight(1f),
+                onClick = onOpenOcr,
             )
         }
 

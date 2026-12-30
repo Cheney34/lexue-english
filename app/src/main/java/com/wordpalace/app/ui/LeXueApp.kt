@@ -21,6 +21,9 @@ import com.wordpalace.app.feature.books.BooksScreen
 import com.wordpalace.app.feature.dict.DictScreen
 import com.wordpalace.app.feature.dict.WordDetailScreen
 import com.wordpalace.app.feature.home.HomeScreen
+import com.wordpalace.app.feature.library.LibraryScreen
+import com.wordpalace.app.feature.library.NoteDetailScreen
+import com.wordpalace.app.feature.library.OcrScreen
 import com.wordpalace.app.feature.notebook.NotebookScreen
 import com.wordpalace.app.feature.practice.SpellScreen
 import com.wordpalace.app.feature.review.ReviewSessionScreen
@@ -80,6 +83,8 @@ fun LeXueApp(
                     onOpenSpell = { navController.navigate("spell") },
                     onOpenSentence = { navController.navigate("ai/sentence") },
                     onOpenSpeak = { navController.navigate("speak") },
+                    onOpenLibrary = { navController.navigate("library") },
+                    onOpenOcr = { navController.navigate("ocr") },
                 )
             }
             composable(LeXueDestination.STUDY.route) {
@@ -104,6 +109,8 @@ fun LeXueApp(
                     onOpenBooks = { navController.navigate("books") },
                     onOpenNotebook = { navController.navigate("notebook") },
                     onOpenAiSettings = { navController.navigate("ai/settings") },
+                    onOpenLibrary = { navController.navigate("library") },
+                    onOpenOcr = { navController.navigate("ocr") },
                 )
             }
             composable("review/{mode}") { entry ->
@@ -145,6 +152,35 @@ fun LeXueApp(
             composable("ai/sentence") {
                 AiSentenceScreen(
                     onBack = { navController.popBackStack() },
+                    onOpenAiSettings = { navController.navigate("ai/settings") },
+                )
+            }
+            composable("library") {
+                LibraryScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenNote = { id -> navController.navigate("note/${Uri.encode(id)}") },
+                    onOpenOcr = { navController.navigate("ocr") },
+                )
+            }
+            composable(
+                route = "note/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry ->
+                val id = Uri.decode(entry.arguments?.getString("id") ?: "")
+                NoteDetailScreen(
+                    noteId = id,
+                    onBack = { navController.popBackStack() },
+                    onOpenAiSettings = { navController.navigate("ai/settings") },
+                )
+            }
+            composable("ocr") {
+                OcrScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenNote = { id ->
+                        navController.navigate("note/${Uri.encode(id)}") {
+                            popUpTo("ocr") { inclusive = true }
+                        }
+                    },
                     onOpenAiSettings = { navController.navigate("ai/settings") },
                 )
             }

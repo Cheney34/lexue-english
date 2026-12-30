@@ -102,6 +102,12 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+
+    // 2.3：模型资源大（~150MB），VM 4GB 内存下 lintVital 会 OOM，发布构建跳过 lintVital
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
 }
 
 kotlin {
@@ -127,6 +133,9 @@ dependencies {
         exclude(group = "net.java.dev.jna", module = "jna")
     }
     implementation("net.java.dev.jna:jna:5.13.0@aar")
+
+    // 2.3：离线自然语音合成（sherpa-onnx v1.13.8，本地 AAR；模型 assets/tts-model-en-us，Piper amy medium）
+    implementation(files(rootProject.file("libs/sherpa-onnx-1.13.8.aar")))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

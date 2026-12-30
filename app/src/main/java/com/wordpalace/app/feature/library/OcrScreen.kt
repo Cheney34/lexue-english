@@ -1,0 +1,273 @@
+package com.wordpalace.app.feature.library
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wordpalace.app.core.ai.AiClient
+import com.wordpalace.app.core.ai.AiConfigStore
+import com.wordpalace.app.core.ai.AiGrading
+import com.wordpalace.app.core.design.DuoBlue
+import com.wordpalace.app.core.design.DuoBlueShadow
+import com.wordpalace.app.core.design.DuoGreen
+import com.wordpalace.app.core.design.DuoGreenShadow
+import com.wordpalace.app.core.design.DuoPurple
+import com.wordpalace.app.core.design.DuoPurpleShadow
+import com.wordpalace.app.core.design.LocalLeXueSpacing
+import com.wordpalace.app.core.library.LibraryStore
+import com.wordpalace.app.core.ocr.OcrEngine
+import com.wordpalace.app.ui.components.PushButton
+import com.wordpalace.app.ui.components.SectionCard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * 笔记 OCR（2.3）：选图 → Tesseract 离线英文 OCR → 可编辑文本 →（可选）AI 整理草稿 → 确认保存到个人文库。
+ */
+@Composable
+fun OcrScreen(
+    onBack: () -> Unit,
+    onOpenNote: (String) -> Unit,
+    onOpenAiSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalLeXueSpacing.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val aiConfig by AiConfigStore.config.collectAsStateWithLifecycle()
+
+    var title by remember { mutableStateOf("") }
+    var content by remember { mutableStateOf("") }
+    var ocrLoading by remember { mutableStateOf(false) }
+    var ocrError by remember { mutableStateOf<String?>(null) }
+    var aiLoading by remember { mutableStateOf(false) }
+    var aiDraft by remember { mutableStateOf<String?>(null) }
+    var aiError by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var usedAi by remember { mutableStateOf(false) }
+
+    fun runOcr(uri: Uri) {
+        ocrLoading = true
+        ocrError = null
+        aiDraft = null
+        aiError = null
+        scope.launch {
+            val res = withContext(Dispatchers.IO) { OcrEngine.recognize(context, uri) }
+            ocrLoading = false
+            res.fold(
+                onSuccess = { text ->
+                    content = text
+                    if (title.isBlank()) {
+                        title = "OCR 笔记 " + SimpleDateFormat("MM-dd HH:mm", Locale.US).format(Date())
+                    }
+                    if (text.isBlank()) ocrError = "没有识别到英文文字（当前 OCR 模型仅支持英文和数字印刷体）"
+                },
+                onFailure = { ocrError = it.message ?: "OCR 识别失败" },
+            )
+        }
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) runOcr(uri)
+    }
+
+    fun runAiOrganize() {
+        if (aiLoading || content.isBlank()) return
+        val cfg = AiConfigStore.config.value
+        if (!cfg.isConfigured) {
+            aiError = "尚未配置 AI API"
+            return
+        }
+        aiLoading = true
+        aiError = null
+        aiDraft = null
+        scope.launch {
+            val res = AiClient.chat(
+                config = cfg,
+                messages = listOf(
+                    AiClient.Message("system", AiGrading.SYSTEM_TEACHER),
+                    AiClient.Message("user", AiGrading.libraryPrompt(content)),
+                ),
+                maxTokens = 1200,
+                temperature = 0.3,
+            )
+            res.fold(
+                onSuccess = { aiDraft = it },
+                onFailure = { aiError = it.message ?: "AI 整理失败" },
+            )
+            aiLoading = false
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = spacing.lg)
+            .padding(top = spacing.md, bottom = spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+            }
+            Text(text = "笔记 OCR 识别", style = MaterialTheme.typography.headlineSmall)
+        }
+
+        SectionCard(title = "1. 选择笔记图片") {
+            Text(
+                text = "离线 Tesseract（eng 模型）识别英文 / 数字印刷体，不需要联网；选图后自动识别。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            PushButton(
+                text = if (ocrLoading) "正在识别图片…" else "📷 选择图片并识别",
+                onClick = { picker.launch("image/*") },
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = DuoBlue,
+                shadowColor = DuoBlueShadow,
+                enabled = !ocrLoading,
+                height = 48.dp,
+            )
+            if (ocrLoading) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text(text = "OCR 识别中，首次会释放英文模型…", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            ocrError?.let {
+                Text(text = "⚠ $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+        }
+
+        if (content.isNotBlank() || ocrLoading || ocrError != null) {
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("标题") },
+                singleLine = true,
+                shape = MaterialTheme.shapes.large,
+            )
+            OutlinedTextField(
+                value = content,
+                onValueChange = { content = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("OCR 结果（可手动修改）") },
+                minLines = 8,
+                shape = MaterialTheme.shapes.large,
+            )
+        }
+
+        SectionCard(title = "2. AI 整理（可选）") {
+            if (!aiConfig.isConfigured) {
+                Text(
+                    text = "配置个人 AI API 后，可以让 AI 修正 OCR 错字、提炼要点、整理生词表，生成清晰笔记草稿（确认后才会入库）。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(onClick = onOpenAiSettings, modifier = Modifier.fillMaxWidth()) {
+                    Text("去配置 AI API")
+                }
+            } else {
+                PushButton(
+                    text = if (aiLoading) "AI 整理中…" else "🤖 AI 整理成笔记",
+                    onClick = { runAiOrganize() },
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = DuoPurple,
+                    shadowColor = DuoPurpleShadow,
+                    enabled = !aiLoading && content.isNotBlank(),
+                    height = 46.dp,
+                )
+                aiError?.let {
+                    Text(text = "⚠ $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+                aiDraft?.let { draft ->
+                    Text(
+                        text = "AI 整理稿（确认后才会采用）",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(text = draft, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(spacing.md))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                        PushButton(
+                            text = "采用为正文",
+                            onClick = {
+                                content = draft
+                                if (title.isBlank() || title.startsWith("OCR 笔记")) title = extractTitle(draft)
+                                usedAi = true
+                                aiDraft = null
+                            },
+                            modifier = Modifier.weight(1f),
+                            containerColor = DuoGreen,
+                            shadowColor = DuoGreenShadow,
+                            height = 44.dp,
+                        )
+                        OutlinedButton(onClick = { aiDraft = null }, modifier = Modifier.weight(1f)) { Text("放弃") }
+                    }
+                }
+            }
+        }
+
+        PushButton(
+            text = if (saving) "保存中…" else "💾 保存到个人文库",
+            onClick = {
+                if (!saving && content.isNotBlank()) {
+                    saving = true
+                    scope.launch {
+                        val n = LibraryStore.saveNote(
+                            title = title,
+                            content = content,
+                            source = if (usedAi) "ai" else "ocr",
+                        )
+                        saving = false
+                        onOpenNote(n.id)
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            containerColor = DuoGreen,
+            shadowColor = DuoGreenShadow,
+            enabled = !saving && content.isNotBlank(),
+        )
+    }
+}

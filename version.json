@@ -2,10 +2,25 @@
   "appName": "乐学",
   "appNameEn": "LexueEnglish",
   "packageName": "com.wordpalace.app",
-  "versionCode": 13,
-  "versionName": "2.2.0",
+  "versionCode": 14,
+  "versionName": "2.3.0",
   "buildDate": "2026-12-30",
   "history": [
+    {
+      "version": "2.3.0",
+      "code": 14,
+      "date": "2026-12-30",
+      "title": "乐学 2.3：更自然的人声（Piper 离线神经网络 TTS）+ 笔记 OCR → AI 整理 → 个人文库",
+      "changes": [
+        "更自然的人声：内置 Piper 神经网络语音 en_US-amy-medium（sherpa-onnx v1.13.8 离线推理，79MB，完全本地），替换机械感强的系统 TTS 成为默认朗读引擎；加载/合成失败自动回退系统语音；「我的 → 朗读语音」可切换与试听",
+        "语音识别引擎与朗读语音引擎解耦：跟读评测默认 Vosk 离线识别；朗读默认 Piper 自然语音；均可在「我的」里各自切换",
+        "笔记 OCR：复用 Tesseract 4.9 + eng.traineddata，选相册图片离线识别英文/数字印刷体（最长边 2000px，首次释放模型）",
+        "AI 整理：OCR 文本发给个人 AI API（OpenAI 兼容）整理成带标题、要点、生词表的 Markdown 笔记草稿；草稿只在用户点「采用为正文」后才写入",
+        "个人文库：LibraryStore 本地保存笔记（filesDir/library/notes.json，原子写），支持文库列表、新建/编辑/删除、详情页 AI 整理；首页与「我的」新增入口",
+        "模型与体积：APK 内置 Vosk 识别模型（68MB）+ Piper 语音模型（61MB onnx + 19MB espeak-ng-data）；仅 arm64-v8a 原生库",
+        "新增单测：TTS 引擎默认值/往返、AI 整理提示词、文库标题提取"
+      ]
+    },
     {
       "version": "2.2.0",
       "code": 13,
