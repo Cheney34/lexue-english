@@ -37,6 +37,7 @@ import com.wordpalace.app.core.design.LocalLeXueSpacing
 import com.wordpalace.app.core.speech.rememberSpeaker
 import com.wordpalace.app.core.sound.FeedbackSounds
 import com.wordpalace.app.core.study.Card
+import com.wordpalace.app.core.mistake.MistakeStore
 import com.wordpalace.app.core.study.StudyStore
 import com.wordpalace.app.feature.speech.PronunciationDialog
 import android.widget.Toast
@@ -100,6 +101,7 @@ fun ReviewSessionScreen(
         }
         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
         if (grade == 0) FeedbackSounds.playWrong(context) else FeedbackSounds.playCorrect(context)
+        if (grade == 0) MistakeStore.recordWrong(card.word, card.trans, card.phonetic, "复习") else MistakeStore.recordCorrect(card.word)
         busy = true
         scope.launch {
             val updated = StudyStore.recordAnswer(card.id, grade)

@@ -5,6 +5,7 @@ import android.net.Uri
 import com.wordpalace.app.core.gamify.GamifyStore
 import com.wordpalace.app.core.library.LibraryStore
 import com.wordpalace.app.core.reading.ReadingStore
+import com.wordpalace.app.core.mistake.MistakeStore
 import com.wordpalace.app.core.study.PathStore
 import com.wordpalace.app.core.study.StudyStore
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +29,7 @@ object BackupManager {
         "study_daily" to "study/daily.json",
         "library_notes" to "library/notes.json",
         "reading_state" to "reading/state.json",
+        "mistakes" to "mistakes/items.json",
     )
 
     private val PREF_NAMES = listOf(
@@ -122,6 +124,7 @@ object BackupManager {
             LibraryStore.reload()
             ReadingStore.reload()
             PathStore.reload()
+            MistakeStore.reload()
             Result.success(
                 "恢复完成：${StudyStore.cards.value.size} 张单词卡、${LibraryStore.notes.value.size} 篇笔记、${ReadingStore.readIds.value.size} 篇已读短文"
             )

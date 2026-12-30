@@ -17,6 +17,7 @@ import com.wordpalace.app.core.library.LibraryStore
 import com.wordpalace.app.core.reading.ReadingStore
 import com.wordpalace.app.core.backup.WebDavStore
 import com.wordpalace.app.core.study.PathStore
+import com.wordpalace.app.core.mistake.MistakeStore
 import com.wordpalace.app.core.reminder.ReminderStore
 import com.wordpalace.app.core.sound.FeedbackSounds
 import com.wordpalace.app.core.speech.SpeechEngineStore
@@ -46,6 +47,7 @@ class LeXueActivity : ComponentActivity() {
         ReadingStore.init(applicationContext)
         WebDavStore.init(applicationContext)
         PathStore.init(applicationContext)
+        MistakeStore.init(applicationContext)
         ReminderStore.init(applicationContext)
         StudyStore.init(applicationContext)
         ReminderStore.apply(applicationContext)

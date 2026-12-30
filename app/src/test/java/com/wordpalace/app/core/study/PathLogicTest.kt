@@ -29,6 +29,15 @@ class PathLogicTest {
     }
 
     @Test
+    fun bossLessonIsEveryUnitLastLesson() {
+        assertTrue(PathLogic.isBoss(4))
+        assertTrue(PathLogic.isBoss(9))
+        assertFalse(PathLogic.isBoss(0))
+        assertFalse(PathLogic.isBoss(5))
+        assertFalse(PathLogic.isBoss(-1))
+    }
+
+    @Test
     fun unlockRules() {
         assertTrue(PathLogic.isUnlocked(0, emptySet()))
         assertFalse(PathLogic.isUnlocked(1, emptySet()))

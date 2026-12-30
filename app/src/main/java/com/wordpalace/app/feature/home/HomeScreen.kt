@@ -41,6 +41,7 @@ import com.wordpalace.app.core.design.DuoGold
 import com.wordpalace.app.core.design.DuoGreen
 import com.wordpalace.app.core.design.DuoGreenShadow
 import com.wordpalace.app.core.design.DuoPurple
+import com.wordpalace.app.core.design.DuoRed
 import com.wordpalace.app.core.design.LocalLeXueSpacing
 import com.wordpalace.app.core.gamify.GamifyLogic
 import com.wordpalace.app.core.gamify.GamifyStore
@@ -83,6 +84,9 @@ fun HomeScreen(
     onOpenLibrary: () -> Unit = {},
     onOpenOcr: () -> Unit = {},
     onOpenLesson: (Int) -> Unit = {},
+    onOpenListening: () -> Unit = {},
+    onOpenMistakes: () -> Unit = {},
+    onOpenRecite: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalLeXueSpacing.current
@@ -256,12 +260,13 @@ fun HomeScreen(
                 )
                 val cur = currentLesson
                 if (cur >= 0 && cur < pathLessons.size) {
+                    val curBoss = PathLogic.isBoss(cur)
                     Text(
-                        text = "下一课：第 ${cur + 1} 课（单元 ${pathLessons[cur].unit}）",
+                        text = if (curBoss) "下一关：👑 Boss 关 · 第 ${cur + 1} 课（单元 ${pathLessons[cur].unit}）" else "下一课：第 ${cur + 1} 课（单元 ${pathLessons[cur].unit}）",
                         style = MaterialTheme.typography.titleMedium,
                     )
                     PushButton(
-                        text = "▶ 开始第 ${cur + 1} 课",
+                        text = if (curBoss) "⚔️ 挑战 Boss 关 · 第 ${cur + 1} 课" else "▶ 开始第 ${cur + 1} 课",
                         onClick = { onOpenLesson(cur) },
                         modifier = Modifier.fillMaxWidth(),
                         containerColor = DuoBlue,
@@ -307,6 +312,35 @@ fun HomeScreen(
                 color = DuoBlue,
                 modifier = Modifier.weight(1f),
                 onClick = onOpenSentence,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            PracticeTile(
+                emoji = "🎧",
+                title = "听力练习",
+                subtitle = "听音选义",
+                color = DuoGreen,
+                modifier = Modifier.weight(1f),
+                onClick = onOpenListening,
+            )
+            PracticeTile(
+                emoji = "📕",
+                title = "错题本",
+                subtitle = "错题重练",
+                color = DuoRed,
+                modifier = Modifier.weight(1f),
+                onClick = onOpenMistakes,
+            )
+            PracticeTile(
+                emoji = "🎙️",
+                title = "随机朗诵",
+                subtitle = "10 词 + 句子",
+                color = DuoPurple,
+                modifier = Modifier.weight(1f),
+                onClick = onOpenRecite,
             )
         }
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -44,6 +45,7 @@ import com.wordpalace.app.core.design.LocalLeXueSpacing
 import com.wordpalace.app.core.sound.FeedbackSounds
 import com.wordpalace.app.core.speech.rememberSpeaker
 import com.wordpalace.app.core.study.Card
+import com.wordpalace.app.core.mistake.MistakeStore
 import com.wordpalace.app.core.study.StudyStore
 import com.wordpalace.app.ui.components.LeXueProgressBar
 import com.wordpalace.app.ui.components.PushButton
@@ -125,6 +127,7 @@ fun SpellScreen(
         isCorrect = ok
         checked = true
         if (ok) FeedbackSounds.playCorrect(context) else FeedbackSounds.playWrong(context)
+        if (ok) MistakeStore.recordCorrect(card.word) else MistakeStore.recordWrong(card.word, card.trans, card.phonetic, "拼写")
         if (ok) correctCount += 1
         busy = true
         scope.launch {
@@ -137,6 +140,7 @@ fun SpellScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = spacing.lg)
             .padding(top = spacing.md, bottom = spacing.xl),

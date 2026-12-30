@@ -1,6 +1,7 @@
 package com.wordpalace.app.ui
 
 import android.net.Uri
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -31,6 +32,9 @@ import com.wordpalace.app.feature.reading.FeedItemScreen
 import com.wordpalace.app.feature.reading.WebReaderScreen
 import com.wordpalace.app.feature.backup.BackupScreen
 import com.wordpalace.app.feature.path.LessonScreen
+import com.wordpalace.app.feature.practice.ListeningScreen
+import com.wordpalace.app.feature.mistake.MistakeBookScreen
+import com.wordpalace.app.feature.recite.ReciteScreen
 import com.wordpalace.app.feature.reading.FeedScreen
 import com.wordpalace.app.feature.reading.ReadingScreen
 import com.wordpalace.app.feature.review.ReviewSessionScreen
@@ -83,7 +87,7 @@ fun LeXueApp(
         NavHost(
             navController = navController,
             startDestination = LeXueDestination.HOME.route,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier.padding(innerPadding).imePadding(),
         ) {
             composable(LeXueDestination.HOME.route) {
                 HomeScreen(
@@ -98,6 +102,9 @@ fun LeXueApp(
                     onOpenLibrary = { navController.navigate(LeXueDestination.LIBRARY.route) },
                     onOpenOcr = { navController.navigate("ocr") },
                     onOpenLesson = { idx -> navController.navigate("lesson/$idx") },
+                    onOpenListening = { navController.navigate("listening") },
+                    onOpenMistakes = { navController.navigate("mistakes") },
+                    onOpenRecite = { navController.navigate("recite") },
                 )
             }
             composable(LeXueDestination.STUDY.route) {
@@ -110,6 +117,9 @@ fun LeXueApp(
                     onOpenSpeak = { navController.navigate("speak") },
                     onOpenSentence = { navController.navigate("ai/sentence") },
                     onOpenLesson = { idx -> navController.navigate("lesson/$idx") },
+                    onOpenListening = { navController.navigate("listening") },
+                    onOpenMistakes = { navController.navigate("mistakes") },
+                    onOpenRecite = { navController.navigate("recite") },
                 )
             }
             composable(LeXueDestination.READING.route) {
@@ -142,6 +152,9 @@ fun LeXueApp(
             composable("backup") {
                 BackupScreen(onBack = { navController.popBackStack() })
             }
+            composable("listening") { ListeningScreen(onBack = { navController.popBackStack() }) }
+            composable("mistakes") { MistakeBookScreen(onBack = { navController.popBackStack() }) }
+            composable("recite") { ReciteScreen(onBack = { navController.popBackStack() }) }
             composable(
                 route = "lesson/{index}",
                 arguments = listOf(navArgument("index") { type = NavType.StringType }),

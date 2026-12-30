@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wordpalace.app.core.design.DuoBlue
 import com.wordpalace.app.core.design.DuoGold
 import com.wordpalace.app.core.design.DuoGreen
+import com.wordpalace.app.core.design.DuoRed
 import com.wordpalace.app.core.design.LocalLeXueSpacing
 import com.wordpalace.app.core.study.DailyLogic
 import com.wordpalace.app.core.study.PathLogic
@@ -59,6 +60,9 @@ fun StudyScreen(
     onOpenSpeak: () -> Unit = {},
     onOpenSentence: () -> Unit = {},
     onOpenLesson: (Int) -> Unit = {},
+    onOpenListening: () -> Unit = {},
+    onOpenMistakes: () -> Unit = {},
+    onOpenRecite: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalLeXueSpacing.current
@@ -229,30 +233,31 @@ fun StudyScreen(
             }
         }
 
-        // ---------- 专项练习（2.1） ----------
+        // ---------- 专项练习（2.8） ----------
         SectionCard(title = "专项练习") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
-                FilledTonalButton(
-                    onClick = onOpenSpell,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 4.dp),
-                ) { Text(text = "拼写练习", maxLines = 1) }
-                FilledTonalButton(
-                    onClick = onOpenSpeak,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 4.dp),
-                ) { Text(text = "跟读评测", maxLines = 1) }
-                FilledTonalButton(
-                    onClick = onOpenSentence,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 4.dp),
-                ) { Text(text = "AI 批改", maxLines = 1) }
+                FilledTonalButton(onClick = onOpenSpell, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text(text = "拼写练习", maxLines = 1) }
+                FilledTonalButton(onClick = onOpenSpeak, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text(text = "跟读评测", maxLines = 1) }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                FilledTonalButton(onClick = onOpenListening, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text(text = "🎧 听力练习", maxLines = 1) }
+                FilledTonalButton(onClick = onOpenSentence, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text(text = "AI 批改", maxLines = 1) }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                FilledTonalButton(onClick = onOpenMistakes, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text(text = "📕 错题本", maxLines = 1) }
+                FilledTonalButton(onClick = onOpenRecite, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text(text = "🎙️ 随机朗诵", maxLines = 1) }
             }
             Text(
-                text = "拼写练习：看中文拼英文；跟读评测：麦克风朗读打分；AI 批改：造句发给个人 AI API 评分润色。",
+                text = "拼写看中文拼英文；跟读麦克风打分；听力听音选义；AI 批改造句；错题本重练错词；随机朗诵从词书抽 10 词并支持句子朗读。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -291,6 +296,7 @@ private fun PathNode(
     val bg = when {
         done -> DuoGreen
         current && unlocked -> DuoBlue
+        unlocked && PathLogic.isBoss(lesson.index) -> DuoRed
         unlocked -> DuoGold
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
@@ -308,6 +314,7 @@ private fun PathNode(
                     done -> "✓"
                     !unlocked -> "🔒"
                     current -> "▶"
+                    PathLogic.isBoss(lesson.index) -> "👑"
                     else -> "${lesson.index + 1}"
                 },
                 color = if (unlocked) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -316,9 +323,9 @@ private fun PathNode(
             )
         }
         Text(
-            text = "第 ${lesson.index + 1} 课",
+            text = if (PathLogic.isBoss(lesson.index)) "Boss ${lesson.index + 1}" else "第 ${lesson.index + 1} 课",
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (PathLogic.isBoss(lesson.index)) DuoRed else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
