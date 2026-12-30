@@ -73,7 +73,7 @@ echo "==> [3/7] aapt2 link（含 assets）"
   "$BUILD/res.zip" \
   -A "$APP/assets" \
   --java "$BUILD/gen" \
-  --min-sdk-version 21 \
+  --min-sdk-version 26 \
   --target-sdk-version 34 \
   --version-code "$VERSION_CODE" \
   --version-name "$VERSION_NAME"
@@ -106,7 +106,7 @@ echo "    编译通过，应用类齐备"
 
 echo "==> [5/7] d8 生成 dex"
 CLASSES=$(find "$BUILD/classes" -name '*.class')
-"$BT/d8" --release --min-api 21 --lib "$PLATFORM" \
+"$BT/d8" --release --min-api 26 --lib "$PLATFORM" \
   --output "$BUILD/dex" $CLASSES "$JAVA_LIBS" > /dev/null
 
 # 校验 dex 里真的有应用类，避免打包出“空壳 APK”
@@ -164,17 +164,17 @@ fi
 "$BT/apksigner" sign \
   --ks "$KS" --ks-key-alias "$KS_ALIAS" \
   --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
-  --min-sdk-version 21 \
+  --min-sdk-version 26 \
   --v1-signing-enabled true --v2-signing-enabled true \
   --out "$OUT_APK" "$BUILD/aligned.apk"
 
 echo
 echo "=== 签名校验 ==="
-"$BT/apksigner" verify --min-sdk-version 21 -v "$OUT_APK" | head -8
+"$BT/apksigner" verify --min-sdk-version 26 -v "$OUT_APK" | head -8
 echo
 echo "=== APK 信息 ==="
 # 注意：不要写成 `aapt2 dump badging | head -3`——脚本开了 pipefail，
-# head 读够就关管道会让 aapt2 收到 SIGPIPE，整条管道非零退出把构建掐断。
+# head 读够就关管道会让 aapt2 收到 SIGPIPE，整条管道非零退出把构建掰断。
 BADGING="$("$BT/aapt2" dump badging "$OUT_APK" | sed -n '1,3p')"
 echo "$BADGING"
 echo
