@@ -176,10 +176,13 @@ fun ArticleScreen(
                 }
             }
 
-            SectionCard(title = "AI 翻译对照") {
+            SectionCard(title = "翻译对照") {
+                val freeSource = article?.let { "${it.title}\n\n" + it.body.joinToString("\n\n") }.orEmpty()
+                FreeTranslateBlock(sourceText = freeSource)
+
                 if (!aiConfig.isConfigured) {
                     Text(
-                        text = "配置个人 AI API 后，可以把这篇短文翻译成中文对照阅读。",
+                        text = "也可以配置个人 AI API，用 AI 翻译成更自然的中文对照阅读。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

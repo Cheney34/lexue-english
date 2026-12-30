@@ -2,10 +2,24 @@
   "appName": "乐学",
   "appNameEn": "LexueEnglish",
   "packageName": "com.wordpalace.app",
-  "versionCode": 16,
-  "versionName": "2.5.0",
+  "versionCode": 17,
+  "versionName": "2.6.0",
   "buildDate": "2026-12-30",
   "history": [
+    {
+      "version": "2.6.0",
+      "code": 17,
+      "date": "2026-12-30",
+      "title": "乐学 2.6：免费翻译引擎——微软翻译 / 有道 / MyMemory / Google 多源自动回退（无需 API Key）",
+      "changes": [
+        "阅读短文、RSS 条目、应用内阅读原文三处翻译区新增「🌐 免费翻译（微软 / 有道 / MyMemory）」按钮：无需配置 AI API、无需密钥，点击即可把英文内容翻成中文，并在译文上方标注本次实际生效的翻译源",
+        "多源自动回退链：微软翻译（Edge 内置翻译免费接口：edge.microsoft.com/translate/auth 取临时 JWT → api-edge.cognitive.microsofttranslator.com/translate v3，900 字符分块）→ 有道翻译（legacy 免费接口，1000 字符分块）→ MyMemory（400 字符分块，自动识别限额/返回原文并跳过）→ Google gtx（最后兜底）",
+        "长文自动切块：按段落 + 句子边界切分（超长句按空格硬切，不拆单词），逐块翻译后按段落拼回；微软 JWT 仅进程内缓存，失效自动刷新一次，不落盘",
+        "AI 翻译保留：已配置个人 AI API 时，同一区块里同时提供免费翻译与 AI 翻译两个选择；未配置 AI API 时也可以直接用免费翻译",
+        "新增单测 6 项：微软/有道/MyMemory/Google 响应解析（含 MyMemory 额度用完与返回原文拒收）、长文切块长度与词序还原、短文本与空文本；共 67 项单测",
+        "说明：构建机（云主机）出口访问微软/Google 等接口受限，未能在线实测各翻译源连通性；手机端如某一源失败会自动尝试下一个，全部失败会在页面列出每个源的原因"
+      ]
+    },
     {
       "version": "2.5.0",
       "code": 16,

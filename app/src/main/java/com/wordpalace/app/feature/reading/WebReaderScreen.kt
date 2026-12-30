@@ -194,10 +194,12 @@ fun WebReaderScreen(
                     OutlinedButton(onClick = { openInBrowser() }, modifier = Modifier.weight(1f)) { Text("🌐 浏览器打开") }
                 }
 
-                SectionCard(title = "AI 翻译正文") {
+                SectionCard(title = "翻译正文") {
+                    FreeTranslateBlock(sourceText = a.text)
+
                     if (!aiConfig.isConfigured) {
                         Text(
-                            text = "配置个人 AI API 后，可以把这篇正文翻译成中文（长文只翻译前 4000 字符）。",
+                            text = "也可以配置个人 AI API，用 AI 翻译这篇正文（长文只翻译前 4000 字符）。",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

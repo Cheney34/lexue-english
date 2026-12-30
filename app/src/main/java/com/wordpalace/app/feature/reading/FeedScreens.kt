@@ -279,10 +279,18 @@ fun FeedItemScreen(
                 height = 48.dp,
             )
 
-            SectionCard(title = "AI 翻译") {
+            SectionCard(title = "翻译") {
+                val freeSource = item?.let {
+                    buildString {
+                        append(it.title)
+                        if (it.summary.isNotBlank()) append("\n\n").append(it.summary)
+                    }
+                }.orEmpty()
+                FreeTranslateBlock(sourceText = freeSource)
+
                 if (!aiConfig.isConfigured) {
                     Text(
-                        text = "配置个人 AI API 后，可以把标题和摘要翻译成中文。",
+                        text = "也可以配置个人 AI API，用 AI 翻译标题和摘要。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
