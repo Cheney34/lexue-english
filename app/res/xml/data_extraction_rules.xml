@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2.1：Android 12+ 云备份与设备迁移都排除 AI API Key -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="lexue_ai.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="lexue_ai.xml" />
+    </device-transfer>
+</data-extraction-rules>

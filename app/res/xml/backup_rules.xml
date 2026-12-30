@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2.1：AI API Key 不出现在任何备份里 -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="lexue_ai.xml" />
+</full-backup-content>

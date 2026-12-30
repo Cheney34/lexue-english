@@ -12,6 +12,7 @@
 | [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) | 英文识别模型 `app/assets/tessdata/eng.traineddata` | Apache-2.0 | [`LICENSES/tessdata_fast-LICENSE.txt`](LICENSES/tessdata_fast-LICENSE.txt) |
 | [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | JPEG 编解码（`libjpeg.so`，由 Tesseract4Android 预编译提供） | BSD-3-Clause / IJG | [`LICENSES/libjpeg-turbo-LICENSE.md`](LICENSES/libjpeg-turbo-LICENSE.md) |
 | [libpng](http://www.libpng.org/pub/png/libpng.html) | PNG 编解码（`libpngx.so`，由 Tesseract4Android 预编译提供） | libpng-2.0 | [`LICENSES/libpng-LICENSE.txt`](LICENSES/libpng-LICENSE.txt) |
+| [TodayInHistory](https://github.com/PrintNow/TodayInHistory) | 「历史上的今天」条目（`app/assets/data/history_today.json`，经筛选/清洗） | MIT（Copyright © 2020 Chuwen，数据源自维基百科） | [`LICENSES/TodayInHistory-LICENSE.txt`](LICENSES/TodayInHistory-LICENSE.txt) |
 
 ## 说明
 
@@ -25,6 +26,7 @@
 - 在线查词使用公开接口（有道词典公开接口、dictionaryapi.dev）与公开翻译接口，
   仅用于用户主动查询，不缓存、不再分发其内容。
 - 应用图标由 `tools/make_icon.py` 脚本绘制生成，为原创作品。
+- `app/assets/data/history_today.json` 由 TodayInHistory 的 `history_in_today.json` 筛选生成（仅保留事件类、1600–2025 年、科技/文化/体育/地理等中性题材，去除时政军事内容），`quotes.json` 与 `facts.json` 为本项目整理编写（名言归原作者，事实为百科常识条目的概述）。
 
 ## 商标
 

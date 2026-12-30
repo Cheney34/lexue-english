@@ -27,6 +27,9 @@ fun HomePreviewLight() {
                 onOpenBooks = {},
                 onOpenDict = {},
                 onOpenNotebook = {},
+                onOpenSpell = {},
+                onOpenSentence = {},
+                onOpenSpeak = {},
             )
         }
     }
@@ -43,6 +46,9 @@ fun HomePreviewDark() {
                 onOpenBooks = {},
                 onOpenDict = {},
                 onOpenNotebook = {},
+                onOpenSpell = {},
+                onOpenSentence = {},
+                onOpenSpeak = {},
             )
         }
     }

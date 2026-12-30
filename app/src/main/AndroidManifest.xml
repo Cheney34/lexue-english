@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Gradle 构建专用清单（2.0：仅 LeXueActivity 一个入口，旧 WebView 的 MainActivity 已不注册）。
+  Gradle 构建专用清单（2.1：仅 LeXueActivity 一个入口 + 学习提醒/小组件接收器）。
   - 包名由 app/build.gradle.kts 的 namespace/applicationId 指定（com.wordpalace.app），这里不能再写 package 属性（AGP 8+ 禁止）。
   - 旧 build.sh 构建链仍读取 app/AndroidManifest.xml（带 package 属性、MainActivity 为 LAUNCHER 的上游快照），两者并存直到旧链退役。
 -->
@@ -8,10 +8,17 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 2.1：跟读评测 / 语音转文字（运行时申请） -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- 2.1：学习提醒本地通知（Android 13+ 运行时申请） -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 2.1：重启后恢复每日提醒闹钟 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <queries>
         <intent>
@@ -21,6 +28,9 @@
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
         <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
         </intent>
@@ -28,6 +38,8 @@
 
     <application
         android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -48,5 +60,26 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 2.1：每日学习提醒（AlarmManager 广播 + 开机重排） -->
+        <receiver
+            android:name=".core.reminder.ReminderReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 2.1：桌面小组件 -->
+        <receiver
+            android:name=".widget.LeXueWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lexue_widget_info" />
+        </receiver>
     </application>
 </manifest>

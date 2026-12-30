@@ -1,6 +1,10 @@
 package com.wordpalace.app.feature.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,9 +13,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -20,19 +27,35 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wordpalace.app.BuildConfig
+import com.wordpalace.app.core.ai.AiConfigStore
 import com.wordpalace.app.core.datastore.ThemeMode
 import com.wordpalace.app.core.datastore.ThemeState
 import com.wordpalace.app.core.design.LocalLeXueSpacing
+import com.wordpalace.app.core.gamify.GamifyLogic
+import com.wordpalace.app.core.gamify.GamifyStore
+import com.wordpalace.app.core.reminder.ReminderSettings
+import com.wordpalace.app.core.reminder.ReminderStore
+import com.wordpalace.app.core.study.DailyLogic
 import com.wordpalace.app.core.study.StudyStore
 import com.wordpalace.app.ui.components.SectionCard
 import kotlinx.coroutines.launch
+import java.util.Locale
 
-/** 「我的」页（2.0 原生版）：外观（主题）、学习设置（词书 / 每日新词 / 自动发音）、关于 */
+/**
+ * 「我的」页（2.1）：外观（主题）、学习设置（词书 / 每日新词 / 自动发音 / 生词本）、
+ * AI 接口（个人 API）、学习提醒（每日本地通知）、关于。
+ */
 @Composable
 fun SettingsScreen(
     themeState: ThemeState,
@@ -40,16 +63,39 @@ fun SettingsScreen(
     onDynamicColorChange: (Boolean) -> Unit,
     onOpenBooks: () -> Unit,
     onOpenNotebook: () -> Unit,
+    onOpenAiSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalLeXueSpacing.current
+    val context = LocalContext.current
     val dynamicSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val study by StudyStore.settings.collectAsStateWithLifecycle()
     val books by StudyStore.books.collectAsStateWithLifecycle()
     val cards by StudyStore.cards.collectAsStateWithLifecycle()
     val ready by StudyStore.ready.collectAsStateWithLifecycle()
+    val aiConfig by AiConfigStore.config.collectAsStateWithLifecycle()
+    val reminder by ReminderStore.settings.collectAsStateWithLifecycle()
+    val gamify by GamifyStore.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val bookName = books.firstOrNull { it.id == study.bookId }?.name ?: study.bookId
+
+    val todayKey = DailyLogic.dayKey()
+    val todayXp = GamifyLogic.todayXp(gamify, todayKey)
+    val level = GamifyLogic.levelFor(gamify.totalXp)
+
+    var showTimeDialog by remember { mutableStateOf(false) }
+    var hourText by remember { mutableStateOf("") }
+    var minuteText by remember { mutableStateOf("") }
+    var reminderNotice by remember { mutableStateOf<String?>(null) }
+
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            ReminderStore.update(context, ReminderStore.settings.value.copy(enabled = true))
+            reminderNotice = null
+        } else {
+            reminderNotice = "未授予通知权限，提醒无法显示；可到系统设置里为乐学开启通知。"
+        }
+    }
 
     Column(
         modifier = modifier
@@ -157,7 +203,78 @@ fun SettingsScreen(
                 onClick = onOpenNotebook,
             )
             HorizontalDivider()
-            SettingsRow(title = "数据备份与恢复", subtitle = "后续版本提供", enabled = false)
+            SettingsRow(
+                title = "打卡积分",
+                subtitle = "Lv.$level · 累计 ${gamify.totalXp} XP · 今日 +$todayXp XP（目标 ${gamify.goalXp} XP）",
+            )
+        }
+
+        // ---------- AI ----------
+        SectionCard(title = "AI（个人 API）") {
+            SettingsRow(
+                title = "AI 接口设置",
+                subtitle = if (aiConfig.isConfigured) {
+                    "已配置 · ${AiConfigStore.maskKey(aiConfig.apiKey)} · ${aiConfig.model} · 点此修改"
+                } else {
+                    "未配置 · 点此接入你自己的 OpenAI 兼容 API（最高优先级功能）"
+                },
+                onClick = onOpenAiSettings,
+            )
+            Text(
+                text = "用于：单词 AI 扩展讲解、AI 造句批改。API Key 只存本机私有存储，不写日志、不进备份。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        // ---------- 学习提醒 ----------
+        SectionCard(title = "学习提醒") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "每日定时提醒", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = "每天到点发一条本地通知，提醒你完成今天的单词目标",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = reminder.enabled,
+                    onCheckedChange = { enabled ->
+                        if (!enabled) {
+                            ReminderStore.update(context, reminder.copy(enabled = false))
+                            reminderNotice = null
+                        } else {
+                            val needPerm = Build.VERSION.SDK_INT >= 33 &&
+                                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                            if (needPerm) {
+                                notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                ReminderStore.update(context, reminder.copy(enabled = true))
+                                reminderNotice = null
+                            }
+                        }
+                    },
+                )
+            }
+            if (reminder.enabled) {
+                HorizontalDivider()
+                SettingsRow(
+                    title = "提醒时间",
+                    subtitle = String.format(Locale.US, "%02d:%02d · 点此修改", reminder.hour, reminder.minute),
+                    onClick = {
+                        hourText = reminder.hour.toString()
+                        minuteText = reminder.minute.toString()
+                        showTimeDialog = true
+                    },
+                )
+            }
+            reminderNotice?.let {
+                Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
         }
 
         // ---------- 关于 ----------
@@ -167,6 +284,67 @@ fun SettingsScreen(
             InfoRow("主壳", "Gradle · Kotlin · Jetpack Compose")
             InfoRow("旧版基线", "lexue-english v1.3.1")
         }
+    }
+
+    if (showTimeDialog) {
+        val h = hourText.toIntOrNull()
+        val m = minuteText.toIntOrNull()
+        val valid = h != null && h in 0..23 && m != null && m in 0..59
+        AlertDialog(
+            onDismissRequest = { showTimeDialog = false },
+            title = { Text("提醒时间") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                    Text(
+                        text = "24 小时制，例如晚上 8 点填 20:00",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                        OutlinedTextField(
+                            value = hourText,
+                            onValueChange = { s -> hourText = s.filter { it.isDigit() }.take(2) },
+                            modifier = Modifier.weight(1f),
+                            label = { Text("小时") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        )
+                        OutlinedTextField(
+                            value = minuteText,
+                            onValueChange = { s -> minuteText = s.filter { it.isDigit() }.take(2) },
+                            modifier = Modifier.weight(1f),
+                            label = { Text("分钟") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        )
+                    }
+                    if (!valid) {
+                        Text(
+                            text = "请输入 0–23 的小时和 0–59 的分钟",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (valid && h != null && m != null) {
+                            ReminderStore.update(
+                                context,
+                                ReminderSettings(enabled = true, hour = h, minute = m),
+                            )
+                            showTimeDialog = false
+                        }
+                    },
+                    enabled = valid,
+                ) { Text("保存") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimeDialog = false }) { Text("取消") }
+            },
+        )
     }
 }
 

@@ -36,6 +36,7 @@ import com.wordpalace.app.core.design.LocalLeXueSpacing
 import com.wordpalace.app.core.speech.rememberSpeaker
 import com.wordpalace.app.core.study.Card
 import com.wordpalace.app.core.study.StudyStore
+import com.wordpalace.app.feature.speech.PronunciationDialog
 import kotlinx.coroutines.launch
 
 /**
@@ -64,6 +65,7 @@ fun ReviewSessionScreen(
     var again by remember { mutableIntStateOf(0) }
     var finished by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var showSpeak by remember { mutableStateOf(false) }
 
     LaunchedEffect(activeMode, sessionKey) {
         loading = true
@@ -75,6 +77,7 @@ fun ReviewSessionScreen(
         done = 0
         again = 0
         busy = false
+        showSpeak = false
         val q = if (activeMode == "new") StudyStore.startNewWords() else StudyStore.buildReviewQueue()
         queue = q
         loading = false
@@ -230,7 +233,10 @@ fun ReviewSessionScreen(
                                             modifier = Modifier.padding(top = spacing.sm),
                                         )
                                     }
-                                    TextButton(onClick = { speaker.speak(card.word) }) { Text("朗读") }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton(onClick = { speaker.speak(card.word) }) { Text("朗读") }
+                                        TextButton(onClick = { showSpeak = true }) { Text("🎤 跟读打分") }
+                                    }
                                 }
                             }
                         }
@@ -244,6 +250,14 @@ fun ReviewSessionScreen(
                             GradeButton("模糊", 1, ::onGrade, Modifier.weight(1f))
                             GradeButton("记得", 2, ::onGrade, Modifier.weight(1f))
                             GradeButton("太简单", 3, ::onGrade, Modifier.weight(1f))
+                        }
+                        if (showSpeak) {
+                            PronunciationDialog(
+                                word = card.word,
+                                phonetic = card.phonetic,
+                                onSpeak = { speaker.speak(card.word) },
+                                onDismiss = { showSpeak = false },
+                            )
                         }
                     } else {
                         Text(

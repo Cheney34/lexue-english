@@ -7,6 +7,18 @@ val LeXueBrand = Color(0xFF3D5A80)
 val LeXueBrandDark = Color(0xFF24384F)
 val LeXueSplashBg = Color(0xFFEEF3F8)
 
+// 2.1 多邻国风格高饱和强调色（按钮 / 打卡 / 练习入口）
+val DuoGreen = Color(0xFF58CC02)
+val DuoGreenShadow = Color(0xFF46A302)
+val DuoBlue = Color(0xFF1CB0F6)
+val DuoBlueShadow = Color(0xFF1899D6)
+val DuoGold = Color(0xFFFFC800)
+val DuoGoldShadow = Color(0xFFE5A700)
+val DuoRed = Color(0xFFFF4B4B)
+val DuoRedShadow = Color(0xFFE63939)
+val DuoPurple = Color(0xFFCE82FF)
+val DuoPurpleShadow = Color(0xFFA568CC)
+
 /** 浅色方案：以品牌蓝为主色，容器色为同一色相的浅色调 */
 val LeXueLightColors = androidx.compose.material3.lightColorScheme(
     primary = LeXueBrand,

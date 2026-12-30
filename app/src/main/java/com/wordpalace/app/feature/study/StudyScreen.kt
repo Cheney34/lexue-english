@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +41,9 @@ fun StudyScreen(
     onStartNew: () -> Unit,
     onOpenBooks: () -> Unit,
     onOpenNotebook: () -> Unit,
+    onOpenSpell: () -> Unit = {},
+    onOpenSpeak: () -> Unit = {},
+    onOpenSentence: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalLeXueSpacing.current
@@ -149,6 +153,35 @@ fun StudyScreen(
                     }
                 }
             }
+        }
+
+        // ---------- 专项练习（2.1） ----------
+        SectionCard(title = "专项练习") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                FilledTonalButton(
+                    onClick = onOpenSpell,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                ) { Text(text = "拼写练习", maxLines = 1) }
+                FilledTonalButton(
+                    onClick = onOpenSpeak,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                ) { Text(text = "跟读评测", maxLines = 1) }
+                FilledTonalButton(
+                    onClick = onOpenSentence,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                ) { Text(text = "AI 批改", maxLines = 1) }
+            }
+            Text(
+                text = "拼写练习：看中文拼英文；跟读评测：麦克风朗读打分；AI 批改：造句发给个人 AI API 评分润色。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         // ---------- 当前词书 ----------

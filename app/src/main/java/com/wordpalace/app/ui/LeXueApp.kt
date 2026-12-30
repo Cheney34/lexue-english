@@ -2,11 +2,7 @@ package com.wordpalace.app.ui
 
 import android.net.Uri
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -19,18 +15,23 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.wordpalace.app.core.datastore.ThemeMode
 import com.wordpalace.app.core.datastore.ThemeState
+import com.wordpalace.app.feature.ai.AiSentenceScreen
+import com.wordpalace.app.feature.ai.AiSettingsScreen
 import com.wordpalace.app.feature.books.BooksScreen
 import com.wordpalace.app.feature.dict.DictScreen
 import com.wordpalace.app.feature.dict.WordDetailScreen
 import com.wordpalace.app.feature.home.HomeScreen
 import com.wordpalace.app.feature.notebook.NotebookScreen
+import com.wordpalace.app.feature.practice.SpellScreen
 import com.wordpalace.app.feature.review.ReviewSessionScreen
 import com.wordpalace.app.feature.settings.SettingsScreen
+import com.wordpalace.app.feature.speech.SpeakPracticeScreen
 import com.wordpalace.app.feature.study.StudyScreen
+import com.wordpalace.app.ui.components.LiquidDock
 
 /**
- * Compose 主壳（2.0 原生版）：底部四栏（首页 / 学习 / 词典 / 我的） + NavHost。
- * 旧版 WebView 路由已移除：背单词、词书、词典、生词本全部原生实现。
+ * Compose 主壳（2.1）：底部四栏（首页 / 学习 / 词典 / 我的）使用 LiquidDock 玻璃拟态悬浮导航 + NavHost。
+ * 路由：review/{due|new}、books、notebook、word/{word}、spell、speak、ai/settings、ai/sentence。
  */
 @Composable
 fun LeXueApp(
@@ -46,26 +47,21 @@ fun LeXueApp(
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
-                    LeXueDestination.entries.forEach { destination ->
-                        NavigationBarItem(
-                            selected = currentRoute == destination.route,
-                            onClick = {
-                                if (currentRoute != destination.route) {
-                                    navController.navigate(destination.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
+                LiquidDock(
+                    destinations = LeXueDestination.entries,
+                    currentRoute = currentRoute,
+                    onSelect = { destination ->
+                        if (currentRoute != destination.route) {
+                            navController.navigate(destination.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
                                 }
-                            },
-                            icon = { Icon(destination.icon, contentDescription = destination.label) },
-                            label = { Text(destination.label) },
-                        )
-                    }
-                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    },
+                )
             }
         },
     ) { innerPadding ->
@@ -81,6 +77,9 @@ fun LeXueApp(
                     onOpenBooks = { navController.navigate("books") },
                     onOpenDict = { navController.navigate(LeXueDestination.DICT.route) },
                     onOpenNotebook = { navController.navigate("notebook") },
+                    onOpenSpell = { navController.navigate("spell") },
+                    onOpenSentence = { navController.navigate("ai/sentence") },
+                    onOpenSpeak = { navController.navigate("speak") },
                 )
             }
             composable(LeXueDestination.STUDY.route) {
@@ -89,6 +88,9 @@ fun LeXueApp(
                     onStartNew = { navController.navigate("review/new") },
                     onOpenBooks = { navController.navigate("books") },
                     onOpenNotebook = { navController.navigate("notebook") },
+                    onOpenSpell = { navController.navigate("spell") },
+                    onOpenSpeak = { navController.navigate("speak") },
+                    onOpenSentence = { navController.navigate("ai/sentence") },
                 )
             }
             composable(LeXueDestination.DICT.route) {
@@ -101,6 +103,7 @@ fun LeXueApp(
                     onDynamicColorChange = onDynamicColorChange,
                     onOpenBooks = { navController.navigate("books") },
                     onOpenNotebook = { navController.navigate("notebook") },
+                    onOpenAiSettings = { navController.navigate("ai/settings") },
                 )
             }
             composable("review/{mode}") { entry ->
@@ -124,7 +127,26 @@ fun LeXueApp(
                 arguments = listOf(navArgument("word") { type = NavType.StringType }),
             ) { entry ->
                 val word = Uri.decode(entry.arguments?.getString("word") ?: "")
-                WordDetailScreen(word = word, onBack = { navController.popBackStack() })
+                WordDetailScreen(
+                    word = word,
+                    onBack = { navController.popBackStack() },
+                    onOpenAiSettings = { navController.navigate("ai/settings") },
+                )
+            }
+            composable("spell") {
+                SpellScreen(onBack = { navController.popBackStack() })
+            }
+            composable("speak") {
+                SpeakPracticeScreen(onBack = { navController.popBackStack() })
+            }
+            composable("ai/settings") {
+                AiSettingsScreen(onBack = { navController.popBackStack() })
+            }
+            composable("ai/sentence") {
+                AiSentenceScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenAiSettings = { navController.navigate("ai/settings") },
+                )
             }
         }
     }

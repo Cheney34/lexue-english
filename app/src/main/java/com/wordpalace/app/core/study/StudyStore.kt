@@ -2,6 +2,8 @@ package com.wordpalace.app.core.study
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.wordpalace.app.core.gamify.GamifyStore
+import com.wordpalace.app.widget.LeXueWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -197,6 +199,12 @@ object StudyStore {
                     if (wasNew) bumpDailyLocked("learned", 1)
                     persistCardsLocked()
                     persistDailyLocked()
+                    // 2.1：答题给 XP（打卡积分），并顺便刷新桌面小组件
+                    try {
+                        GamifyStore.awardForGrade(grade, DailyLogic.dayKey())
+                        LeXueWidgetProvider.refresh(appContext)
+                    } catch (_: Exception) {
+                    }
                     updated
                 }
             }
@@ -276,6 +284,22 @@ object StudyStore {
                     _cards.value = next
                     persistCardsLocked()
                 }
+            }
+        }
+    }
+
+    /** 2.1：保存单词笔记（语音转文字 / 手写），空笔记即清空 */
+    suspend fun updateCardNote(cardId: String, note: String): Card? = withContext(Dispatchers.IO) {
+        synchronized(lock) {
+            val list = _cards.value
+            val idx = list.indexOfFirst { it.id == cardId }
+            if (idx < 0) {
+                null
+            } else {
+                val updated = list[idx].copy(note = note.trim())
+                _cards.value = list.toMutableList().also { it[idx] = updated }
+                persistCardsLocked()
+                updated
             }
         }
     }
