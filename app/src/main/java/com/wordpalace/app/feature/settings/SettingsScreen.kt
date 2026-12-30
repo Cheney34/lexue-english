@@ -17,26 +17,39 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wordpalace.app.BuildConfig
 import com.wordpalace.app.core.datastore.ThemeMode
 import com.wordpalace.app.core.datastore.ThemeState
 import com.wordpalace.app.core.design.LocalLeXueSpacing
+import com.wordpalace.app.core.study.StudyStore
 import com.wordpalace.app.ui.components.SectionCard
+import kotlinx.coroutines.launch
 
-/** 「我的」页（Phase 1）：外观（主题）、入口、关于 */
+/** 「我的」页（2.0 原生版）：外观（主题）、学习设置（词书 / 每日新词 / 自动发音）、关于 */
 @Composable
 fun SettingsScreen(
     themeState: ThemeState,
     onThemeModeChange: (ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
-    onOpenLegacy: () -> Unit,
+    onOpenBooks: () -> Unit,
+    onOpenNotebook: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalLeXueSpacing.current
     val dynamicSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val study by StudyStore.settings.collectAsStateWithLifecycle()
+    val books by StudyStore.books.collectAsStateWithLifecycle()
+    val cards by StudyStore.cards.collectAsStateWithLifecycle()
+    val ready by StudyStore.ready.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val bookName = books.firstOrNull { it.id == study.bookId }?.name ?: study.bookId
 
     Column(
         modifier = modifier
@@ -89,17 +102,62 @@ fun SettingsScreen(
             }
         }
 
-        // ---------- 学习与数据 ----------
-        SectionCard(title = "学习与数据") {
+        // ---------- 学习 ----------
+        SectionCard(title = "学习") {
             SettingsRow(
-                title = "英语学习（旧版页面）",
-                subtitle = "打开 Legacy WebView",
-                onClick = onOpenLegacy,
+                title = "当前词书",
+                subtitle = if (ready) "$bookName · 点这里切换" else "加载中…",
+                onClick = onOpenBooks,
             )
             HorizontalDivider()
-            SettingsRow(title = "词书管理", subtitle = "后续版本迁移", enabled = false)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "每日新词", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = "每次最多创建 ${study.dailyNew} 张新卡",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(
+                    onClick = { scope.launch { StudyStore.setDailyNew(study.dailyNew - 5) } },
+                    enabled = study.dailyNew > 5,
+                ) { Text("−") }
+                Text(text = "${study.dailyNew}", style = MaterialTheme.typography.titleMedium)
+                TextButton(
+                    onClick = { scope.launch { StudyStore.setDailyNew(study.dailyNew + 5) } },
+                    enabled = study.dailyNew < 100,
+                ) { Text("+") }
+            }
             HorizontalDivider()
-            SettingsRow(title = "备份与恢复", subtitle = "后续版本迁移", enabled = false)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "翻卡自动发音", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = "翻面时自动朗读单词（使用系统 TTS 引擎）",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = study.autoSpeak,
+                    onCheckedChange = { enabled -> scope.launch { StudyStore.setAutoSpeak(enabled) } },
+                )
+            }
+            HorizontalDivider()
+            SettingsRow(
+                title = "生词本",
+                subtitle = "共 ${cards.size} 个单词，可筛选 / 朗读 / 删除",
+                onClick = onOpenNotebook,
+            )
+            HorizontalDivider()
+            SettingsRow(title = "数据备份与恢复", subtitle = "后续版本提供", enabled = false)
         }
 
         // ---------- 关于 ----------

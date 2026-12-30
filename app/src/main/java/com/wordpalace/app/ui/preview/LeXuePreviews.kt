@@ -8,8 +8,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.wordpalace.app.core.datastore.ThemeMode
 import com.wordpalace.app.core.datastore.ThemeState
 import com.wordpalace.app.core.design.LeXueTheme
+import com.wordpalace.app.feature.dict.DictScreen
 import com.wordpalace.app.feature.home.HomeScreen
-import com.wordpalace.app.feature.knowledge.KnowledgeScreen
 import com.wordpalace.app.feature.settings.SettingsScreen
 import com.wordpalace.app.feature.study.StudyScreen
 
@@ -21,7 +21,13 @@ private val previewThemeState = ThemeState(mode = ThemeMode.SYSTEM, dynamicColor
 fun HomePreviewLight() {
     LeXueTheme(themeMode = ThemeMode.LIGHT, dynamicColor = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
-            HomeScreen(onOpenLegacy = {}, onOpenKnowledge = {})
+            HomeScreen(
+                onStartReview = {},
+                onStartNew = {},
+                onOpenBooks = {},
+                onOpenDict = {},
+                onOpenNotebook = {},
+            )
         }
     }
 }
@@ -31,7 +37,13 @@ fun HomePreviewLight() {
 fun HomePreviewDark() {
     LeXueTheme(themeMode = ThemeMode.DARK, dynamicColor = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
-            HomeScreen(onOpenLegacy = {}, onOpenKnowledge = {})
+            HomeScreen(
+                onStartReview = {},
+                onStartNew = {},
+                onOpenBooks = {},
+                onOpenDict = {},
+                onOpenNotebook = {},
+            )
         }
     }
 }
@@ -41,17 +53,22 @@ fun HomePreviewDark() {
 fun StudyPreviewLight() {
     LeXueTheme(themeMode = ThemeMode.LIGHT, dynamicColor = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
-            StudyScreen(onOpenLegacy = {})
+            StudyScreen(
+                onStartReview = {},
+                onStartNew = {},
+                onOpenBooks = {},
+                onOpenNotebook = {},
+            )
         }
     }
 }
 
-@Preview(name = "Knowledge · Light", widthDp = 360, heightDp = 800, showBackground = true)
+@Preview(name = "Dict · Light", widthDp = 360, heightDp = 800, showBackground = true)
 @Composable
-fun KnowledgePreviewLight() {
+fun DictPreviewLight() {
     LeXueTheme(themeMode = ThemeMode.LIGHT, dynamicColor = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
-            KnowledgeScreen()
+            DictScreen(onOpenWord = {})
         }
     }
 }
@@ -65,7 +82,8 @@ fun SettingsPreviewLight() {
                 themeState = previewThemeState,
                 onThemeModeChange = {},
                 onDynamicColorChange = {},
-                onOpenLegacy = {},
+                onOpenBooks = {},
+                onOpenNotebook = {},
             )
         }
     }
@@ -80,7 +98,8 @@ fun SettingsPreviewDark() {
                 themeState = previewThemeState,
                 onThemeModeChange = {},
                 onDynamicColorChange = {},
-                onOpenLegacy = {},
+                onOpenBooks = {},
+                onOpenNotebook = {},
             )
         }
     }
