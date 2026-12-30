@@ -1,36 +1,59 @@
 package com.wordpalace.app.feature.study
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wordpalace.app.core.design.LocalLeXueSpacing
+import com.wordpalace.app.core.study.DailyLogic
+import com.wordpalace.app.core.study.StudyStore
+import com.wordpalace.app.core.study.cardStats
 import com.wordpalace.app.ui.components.SectionCard
 
 /**
- * 学习页（Phase 1）：英语专项仍整体走 Legacy WebView；新学科入口先占位。
+ * 学习页（2.0 原生版，对应旧版「背单词」首页）：待复习数 / 连续打卡 / 统计 / 近 7 天柱状图 / 当前词书。
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StudyScreen(
-    onOpenLegacy: () -> Unit,
+    onStartReview: () -> Unit,
+    onStartNew: () -> Unit,
+    onOpenBooks: () -> Unit,
+    onOpenNotebook: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalLeXueSpacing.current
+    val cards by StudyStore.cards.collectAsStateWithLifecycle()
+    val daily by StudyStore.daily.collectAsStateWithLifecycle()
+    val settings by StudyStore.settings.collectAsStateWithLifecycle()
+    val books by StudyStore.books.collectAsStateWithLifecycle()
+
+    val stats = cardStats(cards)
+    val streak = DailyLogic.streak(daily)
+    val recent = DailyLogic.recentDaily(daily)
+    val weekTotal = recent.sumOf { it.reviewed }
+    val maxN = maxOf(1, recent.maxOfOrNull { it.reviewed } ?: 0)
+    val bookName = books.firstOrNull { it.id == settings.bookId }?.name ?: settings.bookId
 
     Column(
         modifier = modifier
@@ -43,79 +66,129 @@ fun StudyScreen(
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             Text(text = "学习", style = MaterialTheme.typography.headlineMedium)
             Text(
-                text = "英语专项仍由旧版页面承载；新的学科工具会在这里逐步出现。",
+                text = "每天一点，词库自然长大。",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
-        SectionCard(title = "英语 · 旧版页面（Legacy）") {
-            Text(
-                text = "词书、词典、背词复习、记忆宫殿、OCR 识词、阅读与 RSS 全部保留在旧版页面内，" +
-                    "数据仍在原来的 IndexedDB，不迁移、不清空。",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        // ---------- 今日主卡 ----------
+        ElevatedCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.elevatedCardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ),
+        ) {
+            Column(
+                modifier = Modifier.padding(spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
-                listOf(
-                    "背单词 / 复习",
-                    "记忆宫殿 / 图片",
-                    "词典 / 词书",
-                    "阅读 / RSS",
-                    "OCR 识词",
-                ).forEach { label -> FeatureTag(label) }
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                        Text(text = "今天待复习", style = MaterialTheme.typography.labelMedium)
+                        Text(text = "${stats.due}", style = MaterialTheme.typography.headlineMedium)
+                    }
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                        Text(text = "已连续打卡", style = MaterialTheme.typography.labelMedium)
+                        Text(text = "$streak 天", style = MaterialTheme.typography.titleLarge)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.md), modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = onStartReview, modifier = Modifier.weight(1f)) { Text("开始复习") }
+                    FilledTonalButton(onClick = onStartNew, modifier = Modifier.weight(1f)) { Text("学新词") }
+                }
+                if (stats.due == 0) {
+                    Text(
+                        text = "暂无到期卡片，可以学几个新词",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
             }
-            Button(onClick = onOpenLegacy) { Text("打开旧版英语学习") }
         }
 
-        SectionCard(title = "其他学科（即将上线）") {
-            PlaceholderRow("历史")
-            HorizontalDivider()
-            PlaceholderRow("哲学")
-            HorizontalDivider()
-            PlaceholderRow("政治与时事")
-            HorizontalDivider()
-            PlaceholderRow("其他学科")
+        // ---------- 统计 ----------
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
+            StatCell(label = "生词本", value = stats.total, modifier = Modifier.weight(1f))
+            StatCell(label = "已掌握", value = stats.mastered, modifier = Modifier.weight(1f))
+            StatCell(label = "巩固中", value = stats.learning + stats.newCount, modifier = Modifier.weight(1f))
+        }
+
+        // ---------- 近 7 天复习量 ----------
+        SectionCard(title = "近 7 天复习量") {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = if (weekTotal == 0) "还没有记录" else "共 $weekTotal 次",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                recent.forEach { p ->
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        Box(modifier = Modifier.height(70.dp), contentAlignment = Alignment.BottomCenter) {
+                            val h = if (p.reviewed == 0) 2 else maxOf(4, (p.reviewed.toFloat() / maxN * 64f).toInt())
+                            Box(
+                                modifier = Modifier
+                                    .width(14.dp)
+                                    .height(h.dp)
+                                    .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.extraSmall)
+                            )
+                        }
+                        Text(
+                            text = p.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        // ---------- 当前词书 ----------
+        SectionCard(title = "当前词书") {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                    Text(text = bookName, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "「学新词」按词频顺序从这本书里取词，每天最多 ${settings.dailyNew} 个",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                OutlinedButton(onClick = onOpenBooks) { Text("换一本") }
+            }
+        }
+
+        OutlinedButton(onClick = onOpenNotebook, modifier = Modifier.fillMaxWidth()) {
+            Text("查看全部 ${stats.total} 个生词")
         }
     }
 }
 
 @Composable
-private fun FeatureTag(label: String) {
+private fun StatCell(label: String, value: Int, modifier: Modifier = Modifier) {
     val spacing = LocalLeXueSpacing.current
-    Surface(
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
-        )
-    }
-}
-
-@Composable
-private fun PlaceholderRow(name: String) {
-    val spacing = LocalLeXueSpacing.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = name,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = "即将上线",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    ElevatedCard(modifier = modifier, shape = MaterialTheme.shapes.medium) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = spacing.md, horizontal = spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(spacing.xxs),
+        ) {
+            Text(text = "$value", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
