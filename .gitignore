@@ -26,3 +26,7 @@ desktop.ini
 keystore.jks
 *.jks
 tools/_local_secrets.*
+
+# gradle wrapper jar 是二进制、不入库；gradlew / gradlew.bat 首次运行会自动下载官方 9.9.4 版本（带 SHA-256 校验）
+gradle/wrapper/gradle-wrapper.jar
+gradle/wrapper/*.download
