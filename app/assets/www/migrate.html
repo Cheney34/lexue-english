@@ -1,0 +1,51 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>LeXue legacy migration</title></head>
+<body>
+<script>
+(function () {
+  'use strict';
+  var reported = false;
+  function report(payload) {
+    if (reported) return;
+    reported = true;
+    try { LeXueBridge.onLegacyData(JSON.stringify(payload || {})); } catch (e) {}
+  }
+  try { setTimeout(function () { report({ ok: false, timeout: true, cards: [], daily: [] }); }, 6000); } catch (e) {}
+
+  var out = { ok: false, cards: [], daily: [], settings: null };
+  try {
+    var rawSettings = localStorage.getItem('wp.settings');
+    if (rawSettings) out.settings = JSON.parse(rawSettings);
+  } catch (e) {}
+
+  var req;
+  try { req = indexedDB.open('wordpalace'); } catch (e) { report(out); return; }
+  req.onupgradeneeded = function () {
+    // 旧库不存在（oldVersion === 0）：中止升级，避免凭空创建一个空的 wordpalace 库
+    try { req.transaction.abort(); } catch (e) {}
+  };
+  req.onerror = function () { report(out); };
+  req.onsuccess = function () {
+    var db = req.result;
+    try {
+      var names = db.objectStoreNames;
+      if (!names.contains('cards')) { db.close(); report(out); return; }
+      var storeNames = ['cards'];
+      if (names.contains('daily')) storeNames.push('daily');
+      var tx = db.transaction(storeNames, 'readonly');
+      var cardsReq = tx.objectStore('cards').getAll();
+      var dailyReq = names.contains('daily') ? tx.objectStore('daily').getAll() : null;
+      tx.oncomplete = function () {
+        out.cards = cardsReq.result || [];
+        out.daily = dailyReq ? (dailyReq.result || []) : [];
+        out.ok = true;
+        try { db.close(); } catch (e) {}
+        report(out);
+      };
+      tx.onerror = function () { try { db.close(); } catch (e) {} report(out); };
+      tx.onabort = function () { try { db.close(); } catch (e) {} report(out); };
+    } catch (e) { try { db.close(); } catch (e2) {} report(out); }
+  };
+})();
+</script>
+</body></html>
