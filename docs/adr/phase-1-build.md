@@ -66,7 +66,7 @@ export ANDROID_HOME=…/android-sdk JAVA_HOME=…/jdk-17.0.21.1+2
 ./gradlew :app:testDebugUnitTest
 ```
 2026-12-30 实测：
-- `:app:assembleDebug` BUILD SUCCESSFUL → `app/build/outputs/apk/debug/app-debug.apk`（24,111,822 字节 ≈ 24.1 MB，debug 签名，未开 R8，12 个 dex）
+- `:app:assembleDebug` BUILD SUCCESSFUL → `app/build/outputs/apk/debug/app-debug.apk`（约 24.1 MB，debug 签名，未开 R8，12 个 dex；未开 R8 时每次打包体积有约 1 万字节的浮动）
   - package `com.wordpalace.app`、versionCode 10 / versionName 1.3.1；minSdk 26 / targetSdk 34 / compileSdk 37（37.2）
   - launchable-activity = `com.wordpalace.app.LeXueActivity`；`MainActivity` 仍在且 `exported=false`
   - native-code：`arm64-v8a`、`armeabi-v7a`（另有 androidx 自带的 x86 / x86_64 小库）
@@ -75,6 +75,7 @@ export ANDROID_HOME=…/android-sdk JAVA_HOME=…/jdk-17.0.21.1+2
 
 注意：
 - 仓库内不存 SDK 路径：用 `ANDROID_HOME` 环境变量，或本机 `local.properties`（已 gitignore）。
+- 仓库里的 `gradlew` 文件模式是 100644（上传通道不保留可执行位）：首次 clone 后运行 `chmod +x gradlew`，或直接用 `sh gradlew …` / `bash gradlew …`。
 - 首次构建需联网拉 Gradle 发行版与 maven 依赖（google() + mavenCentral()）。
 - 本沙箱的 Gradle daemon 被沙箱负载强杀后会在 `.gradle/`、`~/.gradle/caches/` 留下 `.lock`，删除 lock 后重试即可（环境问题，与仓库无关）。
 - 本沙箱的 JDK 需要系统 CA（出口网关 CA）才能访问 Google Maven：已把 `/etc/ssl/certs/ca-certificates.crt` 导入 JDK 的 `cacerts`（本机环境操作，不涉及仓库）。
