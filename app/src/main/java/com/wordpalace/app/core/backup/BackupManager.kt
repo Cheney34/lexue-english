@@ -5,6 +5,7 @@ import android.net.Uri
 import com.wordpalace.app.core.gamify.GamifyStore
 import com.wordpalace.app.core.library.LibraryStore
 import com.wordpalace.app.core.reading.ReadingStore
+import com.wordpalace.app.core.study.PathStore
 import com.wordpalace.app.core.study.StudyStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -30,7 +31,7 @@ object BackupManager {
     )
 
     private val PREF_NAMES = listOf(
-        "lexue_study", "lexue_gamify", "lexue_tts", "lexue_stt", "lexue_sound", "lexue_reminder",
+        "lexue_study", "lexue_gamify", "lexue_tts", "lexue_stt", "lexue_sound", "lexue_reminder", "lexue_path",
     )
 
     fun buildJson(context: Context): String {
@@ -120,6 +121,7 @@ object BackupManager {
             GamifyStore.reload()
             LibraryStore.reload()
             ReadingStore.reload()
+            PathStore.reload()
             Result.success(
                 "恢复完成：${StudyStore.cards.value.size} 张单词卡、${LibraryStore.notes.value.size} 篇笔记、${ReadingStore.readIds.value.size} 篇已读短文"
             )

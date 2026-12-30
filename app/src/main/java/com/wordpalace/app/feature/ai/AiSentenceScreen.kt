@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +34,7 @@ import com.wordpalace.app.core.ai.AiClient
 import com.wordpalace.app.core.ai.AiConfigStore
 import com.wordpalace.app.core.ai.AiGrading
 import com.wordpalace.app.core.ai.SentenceFeedback
+import com.wordpalace.app.core.ai.SentenceTask
 import com.wordpalace.app.core.design.DuoBlue
 import com.wordpalace.app.core.design.DuoBlueShadow
 import com.wordpalace.app.core.design.DuoGold
@@ -44,9 +46,16 @@ import com.wordpalace.app.ui.components.PushButton
 import com.wordpalace.app.ui.components.SectionCard
 import kotlinx.coroutines.launch
 
+private val SCENES = listOf(
+    "在餐厅点餐", "在图书馆学习", "大学开学第一天", "周末计划", "网购遇到问题", "向朋友道歉",
+    "谈论天气", "面试自我介绍", "旅行问路", "在健身房锻炼", "看医生", "保护环境",
+)
+
 /**
- * AI 造句批改（读写评练习）：选一个单词 → 写英文句子 → 个人 AI API 批改。
- * 返回 JSON：score / corrected / comment / tips；未配置 API 时引导去配置。
+ * AI 造句批改（2.7 多样化）：
+ * 4 种题型：单词造句 / 情景造句 / 双词造句 / 看中文释义写英文；
+ * 批改返回：分数 + 亮点 + 关键语法/搭配 + 参考改写 + 更地道/进阶表达 + 点评 + 建议。
+ * 词库来源：已学生词优先，没有学词时自动用当前词书的单词（不依赖今天是否学新词）。
  */
 @Composable
 fun AiSentenceScreen(
@@ -62,21 +71,51 @@ fun AiSentenceScreen(
     val settings by StudyStore.settings.collectAsStateWithLifecycle()
     val bank = if (ready) StudyStore.bank else null
 
-    fun pickWord(): String {
-        val all = cards
-        if (all.isNotEmpty()) return all.random().word
-        val entries = bank?.bookEntries(settings.bookId)?.take(200)?.map { it.word } ?: emptyList()
-        return entries.randomOrNull() ?: "apple"
+    fun pool(): List<String> {
+        val learned = cards.map { it.word }
+        if (learned.isNotEmpty()) return learned
+        return bank?.bookEntries(settings.bookId)?.map { it.word }?.take(300) ?: emptyList()
     }
 
+    fun pickWord(avoid: String? = null): String {
+        val all = pool()
+        if (all.isEmpty()) return ""
+        val candidates = all.filter { !it.equals(avoid, ignoreCase = true) }
+        return (if (candidates.isNotEmpty()) candidates else all).random()
+    }
+
+    fun meaningOf(w: String): String {
+        val fromBank = bank?.lookup(w)?.trans ?: bank?.lemma(w)?.trans
+        if (!fromBank.isNullOrBlank()) return fromBank
+        return cards.firstOrNull { it.word.equals(w, ignoreCase = true) }?.trans.orEmpty()
+    }
+
+    var task by remember { mutableStateOf(SentenceTask.WORD) }
     var word by remember { mutableStateOf("") }
+    var secondWord by remember { mutableStateOf("") }
+    var scene by remember { mutableStateOf(SCENES.first()) }
+    var meaningText by remember { mutableStateOf("") }
     var sentence by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<SentenceFeedback?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    fun newQuestion(nextTask: String = task) {
+        val w = pickWord()
+        val w2 = pickWord(avoid = w)
+        var sc = SCENES.random()
+        if (nextTask == SentenceTask.SCENARIO && sc == scene) sc = SCENES[(SCENES.indexOf(scene) + 1) % SCENES.size]
+        word = w
+        secondWord = w2
+        scene = sc
+        meaningText = meaningOf(w)
+        sentence = ""
+        feedback = null
+        error = null
+    }
+
     LaunchedEffect(ready, cards.size) {
-        if (word.isEmpty() && (cards.isNotEmpty() || ready)) word = pickWord()
+        if (word.isEmpty() && (ready || cards.isNotEmpty())) newQuestion()
     }
 
     fun submit() {
@@ -84,15 +123,21 @@ fun AiSentenceScreen(
         loading = true
         error = null
         feedback = null
+        val prompt = when (task) {
+            SentenceTask.SCENARIO -> AiGrading.scenarioPrompt(word, scene, sentence.trim())
+            SentenceTask.TWO_WORDS -> AiGrading.twoWordPrompt(word, secondWord, sentence.trim())
+            SentenceTask.MEANING -> AiGrading.meaningPrompt(word, meaningText.ifBlank { meaningOf(word) }, sentence.trim())
+            else -> AiGrading.sentencePrompt(word, sentence.trim())
+        }
         scope.launch {
             val res = AiClient.chat(
                 config = config,
                 messages = listOf(
                     AiClient.Message("system", AiGrading.SYSTEM_TEACHER),
-                    AiClient.Message("user", AiGrading.sentencePrompt(word, sentence.trim())),
+                    AiClient.Message("user", prompt),
                 ),
-                maxTokens = 500,
-                temperature = 0.3,
+                maxTokens = 700,
+                temperature = 0.4,
             )
             res.fold(
                 onSuccess = { feedback = AiGrading.parseFeedback(it) },
@@ -120,7 +165,7 @@ fun AiSentenceScreen(
         if (!config.isConfigured) {
             SectionCard(title = "先接入你自己的 AI API") {
                 Text(
-                    text = "造句批改会把单词和你写的句子发送到你配置的 OpenAI 兼容接口（/chat/completions）进行评分与改写。\n\n尚未填写 API Key，配置后即可使用。",
+                    text = "造句批改会把题目和你写的句子发送到你配置的 OpenAI 兼容接口（/chat/completions）进行评分、改写和进阶润色。\n\n尚未填写 API Key，配置后即可使用。",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -135,41 +180,126 @@ fun AiSentenceScreen(
             return@Column
         }
 
-        SectionCard(title = "造句题目") {
+        // ---------- 题型 ----------
+        SectionCard(title = "选择题型") {
             Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm), modifier = Modifier.fillMaxWidth()) {
+                    listOf(SentenceTask.WORD, SentenceTask.SCENARIO).forEach { t ->
+                        FilterChip(
+                            selected = task == t,
+                            onClick = { if (task != t) { task = t; newQuestion(t) } },
+                            label = { Text(SentenceTask.label(t)) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm), modifier = Modifier.fillMaxWidth()) {
+                    listOf(SentenceTask.TWO_WORDS, SentenceTask.MEANING).forEach { t ->
+                        FilterChip(
+                            selected = task == t,
+                            onClick = { if (task != t) { task = t; newQuestion(t) } },
+                            label = { Text(SentenceTask.label(t)) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
                 Text(
-                    text = "用下面的单词写一个英文句子",
+                    text = when (task) {
+                        SentenceTask.SCENARIO -> "给定一个生活场景，用目标单词写一句符合场景的话"
+                        SentenceTask.TWO_WORDS -> "把两个单词写进同一句连贯、有逻辑的英文句子里"
+                        SentenceTask.MEANING -> "只看中文释义，凭记忆写出包含对应英文单词的句子"
+                        else -> "用一个单词自由造句，AI 帮你批改、润色并给进阶表达"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(text = word, style = MaterialTheme.typography.headlineMedium)
-                val entry = remember(word, ready) { bank?.lookup(word) ?: bank?.lemma(word) }
-                if (!entry?.phonetic.isNullOrEmpty()) {
-                    Text(
-                        text = "[${entry?.phonetic}] ${entry?.trans.orEmpty()}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
-            OutlinedButton(onClick = {
-                word = pickWord()
-                sentence = ""
-                feedback = null
-                error = null
-            }) { Text("换一个词") }
         }
 
+        // ---------- 题目 ----------
+        SectionCard(title = "造句题目") {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                when (task) {
+                    SentenceTask.SCENARIO -> {
+                        Text("场景：$scene", style = MaterialTheme.typography.titleMedium, color = DuoBlue, fontWeight = FontWeight.Bold)
+                        Text("用下面的单词写一句该场景下会说的话", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(text = word, style = MaterialTheme.typography.headlineMedium)
+                        val entry = remember(word, ready) { bank?.lookup(word) ?: bank?.lemma(word) }
+                        if (!entry?.phonetic.isNullOrEmpty() || !entry?.trans.isNullOrEmpty()) {
+                            Text(
+                                text = listOfNotNull(entry?.phonetic?.let { "[$it]" }, entry?.trans?.takeIf { it.isNotBlank() }).joinToString(" "),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    SentenceTask.TWO_WORDS -> {
+                        Text("用下面两个单词写一个连贯的英文句子", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                            Text(text = word, style = MaterialTheme.typography.headlineMedium)
+                            Text(text = "＋", style = MaterialTheme.typography.titleLarge, color = DuoBlue)
+                            Text(text = secondWord, style = MaterialTheme.typography.headlineMedium)
+                        }
+                        val e1 = remember(word, ready) { bank?.lookup(word) ?: bank?.lemma(word) }
+                        val e2 = remember(secondWord, ready) { bank?.lookup(secondWord) ?: bank?.lemma(secondWord) }
+                        val meaning = listOfNotNull(
+                            e1?.trans?.takeIf { it.isNotBlank() }?.let { "$word：$it" },
+                            e2?.trans?.takeIf { it.isNotBlank() }?.let { "$secondWord：$it" },
+                        ).joinToString("；")
+                        if (meaning.isNotEmpty()) {
+                            Text(text = meaning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    SentenceTask.MEANING -> {
+                        Text("看中文释义，写出包含对应英文单词的句子", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            text = meaningText.ifBlank { "（暂无释义，换一题试试）" },
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        if (word.isNotEmpty()) {
+                            val showAnswer = feedback != null
+                            Text(
+                                text = if (showAnswer) "目标单词：$word" else "提示：首字母 ${word.first().uppercase()} · 共 ${word.length} 个字母",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (showAnswer) DuoGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    else -> {
+                        Text("用下面的单词写一个英文句子", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(text = word, style = MaterialTheme.typography.headlineMedium)
+                        val entry = remember(word, ready) { bank?.lookup(word) ?: bank?.lemma(word) }
+                        if (!entry?.phonetic.isNullOrEmpty() || !entry?.trans.isNullOrEmpty()) {
+                            Text(
+                                text = listOfNotNull(entry?.phonetic?.let { "[$it]" }, entry?.trans?.takeIf { it.isNotBlank() }).joinToString(" "),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+            OutlinedButton(onClick = { newQuestion() }) { Text("换一题") }
+        }
+
+        val placeholder = when (task) {
+            SentenceTask.SCENARIO -> "Write a sentence for \"$scene\" with \"$word\" …"
+            SentenceTask.TWO_WORDS -> "Write one sentence with \"$word\" and \"$secondWord\" …"
+            SentenceTask.MEANING -> "Write a sentence with a word meaning \"${meaningText.take(24)}\" …"
+            else -> "Write a sentence with \"$word\" …"
+        }
         OutlinedTextField(
             value = sentence,
             onValueChange = { sentence = it },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("你的英文句子") },
-            placeholder = { Text("Write a sentence with \"$word\" …") },
+            placeholder = { Text(placeholder) },
             minLines = 3,
             shape = MaterialTheme.shapes.large,
         )
 
+        // ---------- 批改结果 ----------
         feedback?.let { fb ->
             val scoreColor = when {
                 fb.score >= 90 -> DuoGreen
@@ -195,16 +325,32 @@ fun AiSentenceScreen(
                             modifier = Modifier.padding(bottom = 4.dp),
                         )
                     }
+                    if (fb.highlights.isNotEmpty()) {
+                        Text(text = "✨ 亮点", style = MaterialTheme.typography.labelMedium, color = DuoGreen, fontWeight = FontWeight.SemiBold)
+                        fb.highlights.forEach { h ->
+                            Text(text = "• $h", style = MaterialTheme.typography.bodyMedium, color = DuoGreen)
+                        }
+                    }
+                    if (fb.grammar.isNotBlank()) {
+                        Text(text = "📌 语法 / 搭配", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+                        Text(text = fb.grammar, style = MaterialTheme.typography.bodyMedium)
+                    }
                     if (fb.corrected.isNotBlank()) {
-                        Text(text = "参考改写", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(text = "参考改写", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
                         Text(text = fb.corrected, style = MaterialTheme.typography.bodyLarge)
                     }
+                    if (fb.alternatives.isNotEmpty()) {
+                        Text(text = "🚀 更地道 / 进阶表达", style = MaterialTheme.typography.labelMedium, color = DuoBlue, fontWeight = FontWeight.SemiBold)
+                        fb.alternatives.forEach { alt ->
+                            Text(text = "▸ $alt", style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                     if (fb.comment.isNotBlank()) {
-                        Text(text = "点评", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(text = "点评", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
                         Text(text = fb.comment, style = MaterialTheme.typography.bodyMedium)
                     }
                     if (fb.tips.isNotEmpty()) {
-                        Text(text = "建议", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(text = "建议", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
                         fb.tips.forEach { tip ->
                             Text(text = "• $tip", style = MaterialTheme.typography.bodyMedium)
                         }

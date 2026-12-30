@@ -1,6 +1,8 @@
 package com.wordpalace.app.feature.study
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,14 +25,25 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wordpalace.app.core.design.DuoBlue
+import com.wordpalace.app.core.design.DuoGold
+import com.wordpalace.app.core.design.DuoGreen
 import com.wordpalace.app.core.design.LocalLeXueSpacing
 import com.wordpalace.app.core.study.DailyLogic
+import com.wordpalace.app.core.study.PathLogic
+import com.wordpalace.app.core.study.PathLesson
+import com.wordpalace.app.core.study.PathStore
 import com.wordpalace.app.core.study.StudyStore
 import com.wordpalace.app.core.study.cardStats
+import com.wordpalace.app.ui.components.LeXueProgressBar
 import com.wordpalace.app.ui.components.SectionCard
 
 /**
@@ -44,6 +58,7 @@ fun StudyScreen(
     onOpenSpell: () -> Unit = {},
     onOpenSpeak: () -> Unit = {},
     onOpenSentence: () -> Unit = {},
+    onOpenLesson: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalLeXueSpacing.current
@@ -58,6 +73,14 @@ fun StudyScreen(
     val weekTotal = recent.sumOf { it.reviewed }
     val maxN = maxOf(1, recent.maxOfOrNull { it.reviewed } ?: 0)
     val bookName = books.firstOrNull { it.id == settings.bookId }?.name ?: settings.bookId
+    val ready by StudyStore.ready.collectAsStateWithLifecycle()
+    val pathDoneMap by PathStore.all.collectAsStateWithLifecycle()
+    val pathDone = pathDoneMap[settings.bookId] ?: emptySet()
+    val pathLessons = remember(ready, settings.bookId) {
+        val words = (if (ready) StudyStore.bank else null)?.bookEntries(settings.bookId)?.map { it.word } ?: emptyList()
+        PathLogic.lessons(words)
+    }
+    val currentLesson = PathLogic.current(pathDone, pathLessons.size)
 
     Column(
         modifier = modifier
@@ -74,6 +97,57 @@ fun StudyScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+
+        // ---------- 学习路径（2.7 多邻国式闯关） ----------
+        if (pathLessons.isNotEmpty()) {
+            SectionCard(title = "学习路径 · $bookName") {
+                Text(
+                    text = "每课 8 个词 · 每 5 课一个单元 · 已完成 ${PathLogic.doneCount(pathDone, pathLessons.size)} / ${pathLessons.size} 课",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                LeXueProgressBar(
+                    progress = PathLogic.progressPercent(pathDone, pathLessons.size) / 100f,
+                    color = DuoGreen,
+                )
+                pathLessons.groupBy { it.unit }.forEach { (unit, list) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs), modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "单元 $unit",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = DuoBlue,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            list.forEach { lesson ->
+                                PathNode(
+                                    lesson = lesson,
+                                    done = lesson.index in pathDone,
+                                    unlocked = PathLogic.isUnlocked(lesson.index, pathDone),
+                                    current = lesson.index == currentLesson,
+                                    onClick = { onOpenLesson(lesson.index) },
+                                )
+                            }
+                        }
+                    }
+                }
+                if (currentLesson < 0) {
+                    Text(
+                        text = "🎉 当前词书的路径课程已全部完成！",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = DuoGreen,
+                    )
+                } else {
+                    FilledTonalButton(
+                        onClick = { onOpenLesson(currentLesson) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("▶ 继续第 ${currentLesson + 1} 课") }
+                }
+            }
         }
 
         // ---------- 今日主卡 ----------
@@ -202,6 +276,50 @@ fun StudyScreen(
         OutlinedButton(onClick = onOpenNotebook, modifier = Modifier.fillMaxWidth()) {
             Text("查看全部 ${stats.total} 个生词")
         }
+    }
+}
+
+@Composable
+private fun PathNode(
+    lesson: PathLesson,
+    done: Boolean,
+    unlocked: Boolean,
+    current: Boolean,
+    onClick: () -> Unit,
+) {
+    val spacing = LocalLeXueSpacing.current
+    val bg = when {
+        done -> DuoGreen
+        current && unlocked -> DuoBlue
+        unlocked -> DuoGold
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .clip(CircleShape)
+                .background(bg)
+                .clickable(enabled = unlocked) { onClick() },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = when {
+                    done -> "✓"
+                    !unlocked -> "🔒"
+                    current -> "▶"
+                    else -> "${lesson.index + 1}"
+                },
+                color = if (unlocked) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Text(
+            text = "第 ${lesson.index + 1} 课",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

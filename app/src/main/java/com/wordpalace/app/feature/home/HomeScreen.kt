@@ -45,6 +45,8 @@ import com.wordpalace.app.core.design.LocalLeXueSpacing
 import com.wordpalace.app.core.gamify.GamifyLogic
 import com.wordpalace.app.core.gamify.GamifyStore
 import com.wordpalace.app.core.study.DailyLogic
+import com.wordpalace.app.core.study.PathLogic
+import com.wordpalace.app.core.study.PathStore
 import com.wordpalace.app.core.study.DailyRow
 import com.wordpalace.app.core.study.StudyStore
 import com.wordpalace.app.core.study.cardStats
@@ -80,6 +82,7 @@ fun HomeScreen(
     onOpenSpeak: () -> Unit,
     onOpenLibrary: () -> Unit = {},
     onOpenOcr: () -> Unit = {},
+    onOpenLesson: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalLeXueSpacing.current
@@ -101,6 +104,10 @@ fun HomeScreen(
     val weekTotal = DailyLogic.recentDaily(daily).sumOf { it.reviewed }
     val currentBook = books.firstOrNull { it.id == settings.bookId }?.name ?: settings.bookId
     val wordCount = if (ready) (StudyStore.bank?.count ?: 0) else 0
+    val pathDoneMap by PathStore.all.collectAsStateWithLifecycle()
+    val pathDone = pathDoneMap[settings.bookId] ?: emptySet()
+    val pathLessons = (if (ready) StudyStore.bank?.bookEntries(settings.bookId)?.map { it.word } else null)?.let { PathLogic.lessons(it) } ?: emptyList()
+    val currentLesson = PathLogic.current(pathDone, pathLessons.size)
 
     val level = GamifyLogic.levelFor(gamify.totalXp)
     val todayXp = GamifyLogic.todayXp(gamify, todayKey)
@@ -234,6 +241,42 @@ fun HomeScreen(
             shadowColor = DuoBlueShadow,
             height = 48.dp,
         )
+
+        // ---------- 学习路径（2.7 多邻国式闯关） ----------
+        if (pathLessons.isNotEmpty()) {
+            SectionCard(title = "学习路径 · 闯关") {
+                Text(
+                    text = "已完成 ${PathLogic.doneCount(pathDone, pathLessons.size)} / ${pathLessons.size} 课 · 每课 8 个词，四选一即时反馈",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                LeXueProgressBar(
+                    progress = PathLogic.progressPercent(pathDone, pathLessons.size) / 100f,
+                    color = DuoGreen,
+                )
+                val cur = currentLesson
+                if (cur >= 0 && cur < pathLessons.size) {
+                    Text(
+                        text = "下一课：第 ${cur + 1} 课（单元 ${pathLessons[cur].unit}）",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    PushButton(
+                        text = "▶ 开始第 ${cur + 1} 课",
+                        onClick = { onOpenLesson(cur) },
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = DuoBlue,
+                        shadowColor = DuoBlueShadow,
+                        height = 48.dp,
+                    )
+                } else {
+                    Text(
+                        text = "🎉 当前词书的路径课程已全部完成！",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = DuoGreen,
+                    )
+                }
+            }
+        }
 
         // ---------- 专项练习 ----------
         Text(text = "专项练习", style = MaterialTheme.typography.titleMedium)

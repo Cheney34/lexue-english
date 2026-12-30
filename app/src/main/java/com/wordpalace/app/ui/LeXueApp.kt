@@ -30,6 +30,7 @@ import com.wordpalace.app.feature.reading.ArticleScreen
 import com.wordpalace.app.feature.reading.FeedItemScreen
 import com.wordpalace.app.feature.reading.WebReaderScreen
 import com.wordpalace.app.feature.backup.BackupScreen
+import com.wordpalace.app.feature.path.LessonScreen
 import com.wordpalace.app.feature.reading.FeedScreen
 import com.wordpalace.app.feature.reading.ReadingScreen
 import com.wordpalace.app.feature.review.ReviewSessionScreen
@@ -96,6 +97,7 @@ fun LeXueApp(
                     onOpenSpeak = { navController.navigate("speak") },
                     onOpenLibrary = { navController.navigate(LeXueDestination.LIBRARY.route) },
                     onOpenOcr = { navController.navigate("ocr") },
+                    onOpenLesson = { idx -> navController.navigate("lesson/$idx") },
                 )
             }
             composable(LeXueDestination.STUDY.route) {
@@ -107,6 +109,7 @@ fun LeXueApp(
                     onOpenSpell = { navController.navigate("spell") },
                     onOpenSpeak = { navController.navigate("speak") },
                     onOpenSentence = { navController.navigate("ai/sentence") },
+                    onOpenLesson = { idx -> navController.navigate("lesson/$idx") },
                 )
             }
             composable(LeXueDestination.READING.route) {
@@ -138,6 +141,16 @@ fun LeXueApp(
             }
             composable("backup") {
                 BackupScreen(onBack = { navController.popBackStack() })
+            }
+            composable(
+                route = "lesson/{index}",
+                arguments = listOf(navArgument("index") { type = NavType.StringType }),
+            ) { entry ->
+                val index = entry.arguments?.getString("index")?.toIntOrNull() ?: 0
+                LessonScreen(
+                    lessonIndex = index,
+                    onBack = { navController.popBackStack() },
+                )
             }
             composable(ROUTE_DICT) {
                 DictScreen(onOpenWord = { word -> navController.navigate("word/${Uri.encode(word)}") })

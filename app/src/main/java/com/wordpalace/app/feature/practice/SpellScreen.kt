@@ -76,7 +76,25 @@ fun SpellScreen(
 
     LaunchedEffect(round) {
         loading = true
-        queue = StudyStore.buildReviewQueue().take(30)
+        // 2.7：即使今天没有学新词 / 没有到期卡，专项练习也能用：先取复习队列，空了用全部生词，再空用当前词书
+        val q = StudyStore.buildReviewQueue().take(30).toMutableList()
+        if (q.isEmpty()) q.addAll(StudyStore.cards.value.sortedBy { it.due }.take(30))
+        if (q.isEmpty()) {
+            val s = StudyStore.settings.value
+            StudyStore.bank?.bookEntries(s.bookId)?.take(30)?.forEach { e ->
+                q.add(
+                    Card(
+                        id = "bank:" + e.word.lowercase(),
+                        word = e.word,
+                        phonetic = e.phonetic,
+                        trans = e.trans,
+                        source = "book",
+                        bookId = s.bookId,
+                    )
+                )
+            }
+        }
+        queue = q
         idx = 0
         input = ""
         checked = false
@@ -103,13 +121,15 @@ fun SpellScreen(
         if (checked || busy) return
         val card = queue.getOrNull(idx) ?: return
         val ok = input.trim().equals(card.word.trim(), ignoreCase = true)
+        val isBank = card.id.startsWith("bank:")
         isCorrect = ok
         checked = true
         if (ok) FeedbackSounds.playCorrect(context) else FeedbackSounds.playWrong(context)
         if (ok) correctCount += 1
         busy = true
         scope.launch {
-            StudyStore.recordAnswer(card.id, if (ok) 2 else 0)
+            // 词书兜底词不在生词本里，只做练习不写复习调度
+            if (!isBank) StudyStore.recordAnswer(card.id, if (ok) 2 else 0)
             busy = false
         }
     }
@@ -137,7 +157,7 @@ fun SpellScreen(
             queue.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
                 Text(text = "暂时没有可练习的单词", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "先去「学习」里学几个新词或完成复习，再来拼写练习。",
+                    text = "当前词书也没有可用单词，请先在「我的 → 词书」切换或导入词书。",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -238,9 +258,10 @@ fun SpellScreen(
                             enabled = input.isNotBlank() && !busy,
                         )
                     } else {
+                        val bankWord = card.id.startsWith("bank:")
                         if (isCorrect) {
                             Text(
-                                text = "✅ 拼写正确！+10 XP",
+                                text = if (bankWord) "✅ 拼写正确！" else "✅ 拼写正确！+10 XP",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = DuoGreen,
                                 fontWeight = FontWeight.Bold,
@@ -253,7 +274,7 @@ fun SpellScreen(
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
-                                text = "已记为「忘记」，10 分钟后会再出现。",
+                                text = if (bankWord) "记住正确拼写，下一题继续。" else "已记为「忘记」，10 分钟后会再出现。",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
