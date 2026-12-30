@@ -45,6 +45,7 @@ fun LibraryScreen(
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit,
     onOpenOcr: () -> Unit,
+    isTab: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalLeXueSpacing.current
@@ -58,11 +59,26 @@ fun LibraryScreen(
             .padding(top = spacing.md),
         verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+        if (isTab) {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                Text(
+                    text = "文库",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+                Text(
+                    text = "笔记 OCR · AI 整理 · 个人文库",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Text(text = "个人文库", style = MaterialTheme.typography.headlineSmall)
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                }
+                Text(text = "个人文库", style = MaterialTheme.typography.headlineSmall)
+            }
         }
 
         Row(

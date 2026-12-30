@@ -36,6 +36,7 @@ import com.wordpalace.app.core.design.DuoBlueShadow
 import com.wordpalace.app.core.design.DuoGold
 import com.wordpalace.app.core.design.DuoGreen
 import com.wordpalace.app.core.design.DuoRed
+import com.wordpalace.app.core.sound.FeedbackSounds
 import com.wordpalace.app.core.speech.PronounceResult
 import com.wordpalace.app.core.speech.PronunciationScore
 import com.wordpalace.app.core.speech.SpeechEngineStore
@@ -70,8 +71,10 @@ fun PronunciationChecker(
             onPartial = { partial = it },
             onFinal = { heard ->
                 partial = heard
-                result = PronunciationScore.evaluate(word, heard)
+                val r = PronunciationScore.evaluate(word, heard)
+                result = r
                 listening = false
+                if (r.score >= 75) FeedbackSounds.playCorrect(context) else FeedbackSounds.playWrong(context)
             },
             onError = { msg ->
                 error = msg

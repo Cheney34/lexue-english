@@ -41,6 +41,7 @@ import com.wordpalace.app.core.design.DuoGreenShadow
 import com.wordpalace.app.core.design.DuoPurple
 import com.wordpalace.app.core.design.DuoRed
 import com.wordpalace.app.core.design.LocalLeXueSpacing
+import com.wordpalace.app.core.sound.FeedbackSounds
 import com.wordpalace.app.core.speech.rememberSpeaker
 import com.wordpalace.app.core.study.Card
 import com.wordpalace.app.core.study.StudyStore
@@ -58,6 +59,7 @@ fun SpellScreen(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalLeXueSpacing.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val speaker = rememberSpeaker()
 
@@ -103,6 +105,7 @@ fun SpellScreen(
         val ok = input.trim().equals(card.word.trim(), ignoreCase = true)
         isCorrect = ok
         checked = true
+        if (ok) FeedbackSounds.playCorrect(context) else FeedbackSounds.playWrong(context)
         if (ok) correctCount += 1
         busy = true
         scope.launch {

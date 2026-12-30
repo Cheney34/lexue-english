@@ -48,6 +48,7 @@ import com.wordpalace.app.core.gamify.GamifyLogic
 import com.wordpalace.app.core.gamify.GamifyStore
 import com.wordpalace.app.core.reminder.ReminderSettings
 import com.wordpalace.app.core.reminder.ReminderStore
+import com.wordpalace.app.core.sound.FeedbackSounds
 import com.wordpalace.app.core.speech.SpeechEngine
 import com.wordpalace.app.core.speech.SpeechEngineStore
 import com.wordpalace.app.core.speech.TtsEngine
@@ -87,6 +88,7 @@ fun SettingsScreen(
     val gamify by GamifyStore.state.collectAsStateWithLifecycle()
     val speechEngine by SpeechEngineStore.state.collectAsStateWithLifecycle()
     val ttsEngine by TtsEngineStore.state.collectAsStateWithLifecycle()
+    val soundEnabled by FeedbackSounds.enabled.collectAsStateWithLifecycle()
     val speaker = rememberSpeaker()
     val scope = rememberCoroutineScope()
     val bookName = books.firstOrNull { it.id == study.bookId }?.name ?: study.bookId
@@ -206,6 +208,24 @@ fun SettingsScreen(
                 Switch(
                     checked = study.autoSpeak,
                     onCheckedChange = { enabled -> scope.launch { StudyStore.setAutoSpeak(enabled) } },
+                )
+            }
+            HorizontalDivider()
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "答题音效", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = "答对「叮」、答错提示音；复习评分、拼写练习、跟读评测都会响",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = soundEnabled,
+                    onCheckedChange = { FeedbackSounds.setEnabled(it) },
                 )
             }
             HorizontalDivider()
@@ -337,7 +357,7 @@ fun SettingsScreen(
             HorizontalDivider()
             SettingsRow(
                 title = "笔记 OCR 识别",
-                subtitle = "选图片 → 离线 Tesseract 英文 OCR → （可选）AI 整理 → 保存到文库",
+                subtitle = "选图片 → 离线 Tesseract 中文/英文 OCR → （可选）AI 整理 → 保存到文库",
                 onClick = onOpenOcr,
             )
         }

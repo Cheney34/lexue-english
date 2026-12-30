@@ -102,6 +102,8 @@ class AiGradingTest {
         assertTrue(AiGrading.wordPrompt("apple").contains("apple"))
         val lp = AiGrading.libraryPrompt("Unit 1 notes apple")
         assertTrue(lp.contains("Unit 1 notes apple") && lp.contains("标题：") && lp.contains("生词表"))
+        val tp = AiGrading.translationPrompt("Hello world")
+        assertTrue(tp.contains("Hello world") && tp.contains("简体中文"))
     }
 
     @Test

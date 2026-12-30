@@ -93,7 +93,7 @@ fun OcrScreen(
                     if (title.isBlank()) {
                         title = "OCR 笔记 " + SimpleDateFormat("MM-dd HH:mm", Locale.US).format(Date())
                     }
-                    if (text.isBlank()) ocrError = "没有识别到英文文字（当前 OCR 模型仅支持英文和数字印刷体）"
+                    if (text.isBlank()) ocrError = "没有识别到文字，换一张更清晰、光线更好的图片试试"
                 },
                 onFailure = { ocrError = it.message ?: "OCR 识别失败" },
             )
@@ -149,7 +149,7 @@ fun OcrScreen(
 
         SectionCard(title = "1. 选择笔记图片") {
             Text(
-                text = "离线 Tesseract（eng 模型）识别英文 / 数字印刷体，不需要联网；选图后自动识别。",
+                text = "离线 Tesseract（eng + chi_sim 模型）识别中文 / 英文 / 数字印刷体，不需要联网；选图后自动识别。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

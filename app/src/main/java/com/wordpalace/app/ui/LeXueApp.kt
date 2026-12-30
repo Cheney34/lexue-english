@@ -26,6 +26,10 @@ import com.wordpalace.app.feature.library.NoteDetailScreen
 import com.wordpalace.app.feature.library.OcrScreen
 import com.wordpalace.app.feature.notebook.NotebookScreen
 import com.wordpalace.app.feature.practice.SpellScreen
+import com.wordpalace.app.feature.reading.ArticleScreen
+import com.wordpalace.app.feature.reading.FeedItemScreen
+import com.wordpalace.app.feature.reading.FeedScreen
+import com.wordpalace.app.feature.reading.ReadingScreen
 import com.wordpalace.app.feature.review.ReviewSessionScreen
 import com.wordpalace.app.feature.settings.SettingsScreen
 import com.wordpalace.app.feature.speech.SpeakPracticeScreen
@@ -33,8 +37,12 @@ import com.wordpalace.app.feature.study.StudyScreen
 import com.wordpalace.app.ui.components.LiquidDock
 
 /**
- * Compose 主壳（2.1）：底部四栏（首页 / 学习 / 词典 / 我的）使用 LiquidDock 玻璃拟态悬浮导航 + NavHost。
- * 路由：review/{due|new}、books、notebook、word/{word}、spell、speak、ai/settings、ai/sentence。
+ * Compose 主壳（2.4）：底部 Dock 五栏（首页 / 学习 / 阅读 / 文库 / 我的）：
+ * - 阅读：分级短文 + RSS 订阅（原生化）
+ * - 文库：笔记 OCR / AI 整理 / 个人文库（独立一级 Tab，不再是隐藏入口）
+ * - 词典：独立页面 dict，从首页快捷入口进入，Dock 仍显示
+ * 其余路由：review/{due|new}、books、notebook、word/{word}、spell、speak、ai/settings、ai/sentence、
+ *          article/{id}、feed/{name}/{url}、feedItem/{url}/{index}、note/{id}、ocr。
  */
 @Composable
 fun LeXueApp(
@@ -45,14 +53,15 @@ fun LeXueApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: LeXueDestination.HOME.route
-    val showBottomBar = LeXueDestination.entries.any { it.route == currentRoute }
+    val showBottomBar = currentRoute == ROUTE_DICT || LeXueDestination.entries.any { it.route == currentRoute }
 
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
+                val dockRoute = if (currentRoute == ROUTE_DICT) "" else currentRoute
                 LiquidDock(
                     destinations = LeXueDestination.entries,
-                    currentRoute = currentRoute,
+                    currentRoute = dockRoute,
                     onSelect = { destination ->
                         if (currentRoute != destination.route) {
                             navController.navigate(destination.route) {
@@ -78,12 +87,12 @@ fun LeXueApp(
                     onStartReview = { navController.navigate("review/due") },
                     onStartNew = { navController.navigate("review/new") },
                     onOpenBooks = { navController.navigate("books") },
-                    onOpenDict = { navController.navigate(LeXueDestination.DICT.route) },
+                    onOpenDict = { navController.navigate(ROUTE_DICT) },
                     onOpenNotebook = { navController.navigate("notebook") },
                     onOpenSpell = { navController.navigate("spell") },
                     onOpenSentence = { navController.navigate("ai/sentence") },
                     onOpenSpeak = { navController.navigate("speak") },
-                    onOpenLibrary = { navController.navigate("library") },
+                    onOpenLibrary = { navController.navigate(LeXueDestination.LIBRARY.route) },
                     onOpenOcr = { navController.navigate("ocr") },
                 )
             }
@@ -98,8 +107,19 @@ fun LeXueApp(
                     onOpenSentence = { navController.navigate("ai/sentence") },
                 )
             }
-            composable(LeXueDestination.DICT.route) {
-                DictScreen(onOpenWord = { word -> navController.navigate("word/${Uri.encode(word)}") })
+            composable(LeXueDestination.READING.route) {
+                ReadingScreen(
+                    onOpenArticle = { id -> navController.navigate("article/${Uri.encode(id)}") },
+                    onOpenFeed = { name, url -> navController.navigate("feed/${Uri.encode(name)}/${Uri.encode(url)}") },
+                )
+            }
+            composable(LeXueDestination.LIBRARY.route) {
+                LibraryScreen(
+                    onBack = {},
+                    onOpenNote = { id -> navController.navigate("note/${Uri.encode(id)}") },
+                    onOpenOcr = { navController.navigate("ocr") },
+                    isTab = true,
+                )
             }
             composable(LeXueDestination.MINE.route) {
                 SettingsScreen(
@@ -109,9 +129,12 @@ fun LeXueApp(
                     onOpenBooks = { navController.navigate("books") },
                     onOpenNotebook = { navController.navigate("notebook") },
                     onOpenAiSettings = { navController.navigate("ai/settings") },
-                    onOpenLibrary = { navController.navigate("library") },
+                    onOpenLibrary = { navController.navigate(LeXueDestination.LIBRARY.route) },
                     onOpenOcr = { navController.navigate("ocr") },
                 )
+            }
+            composable(ROUTE_DICT) {
+                DictScreen(onOpenWord = { word -> navController.navigate("word/${Uri.encode(word)}") })
             }
             composable("review/{mode}") { entry ->
                 val mode = entry.arguments?.getString("mode") ?: "due"
@@ -155,11 +178,48 @@ fun LeXueApp(
                     onOpenAiSettings = { navController.navigate("ai/settings") },
                 )
             }
-            composable("library") {
-                LibraryScreen(
+            composable(
+                route = "article/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry ->
+                val id = Uri.decode(entry.arguments?.getString("id") ?: "")
+                ArticleScreen(
+                    articleId = id,
                     onBack = { navController.popBackStack() },
-                    onOpenNote = { id -> navController.navigate("note/${Uri.encode(id)}") },
-                    onOpenOcr = { navController.navigate("ocr") },
+                    onOpenWord = { word -> navController.navigate("word/${Uri.encode(word)}") },
+                    onOpenAiSettings = { navController.navigate("ai/settings") },
+                )
+            }
+            composable(
+                route = "feed/{name}/{url}",
+                arguments = listOf(
+                    navArgument("name") { type = NavType.StringType },
+                    navArgument("url") { type = NavType.StringType },
+                ),
+            ) { entry ->
+                val name = Uri.decode(entry.arguments?.getString("name") ?: "")
+                val url = Uri.decode(entry.arguments?.getString("url") ?: "")
+                FeedScreen(
+                    name = name,
+                    url = url,
+                    onBack = { navController.popBackStack() },
+                    onOpenItem = { index -> navController.navigate("feedItem/${Uri.encode(url)}/$index") },
+                )
+            }
+            composable(
+                route = "feedItem/{url}/{index}",
+                arguments = listOf(
+                    navArgument("url") { type = NavType.StringType },
+                    navArgument("index") { type = NavType.StringType },
+                ),
+            ) { entry ->
+                val url = Uri.decode(entry.arguments?.getString("url") ?: "")
+                val index = entry.arguments?.getString("index")?.toIntOrNull() ?: 0
+                FeedItemScreen(
+                    url = url,
+                    index = index,
+                    onBack = { navController.popBackStack() },
+                    onOpenAiSettings = { navController.navigate("ai/settings") },
                 )
             }
             composable(

@@ -29,14 +29,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wordpalace.app.core.design.LocalLeXueSpacing
 import com.wordpalace.app.core.speech.rememberSpeaker
+import com.wordpalace.app.core.sound.FeedbackSounds
 import com.wordpalace.app.core.study.Card
 import com.wordpalace.app.core.study.StudyStore
 import com.wordpalace.app.feature.speech.PronunciationDialog
+import android.widget.Toast
 import kotlinx.coroutines.launch
 
 /**
@@ -50,6 +53,7 @@ fun ReviewSessionScreen(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalLeXueSpacing.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settings by StudyStore.settings.collectAsStateWithLifecycle()
     val speaker = rememberSpeaker()
@@ -87,6 +91,15 @@ fun ReviewSessionScreen(
     fun onGrade(grade: Int) {
         if (busy || !flipped) return
         val card = queue.getOrNull(idx) ?: return
+        // 2.4：作答反馈（视觉 Toast + 正确「叮」/ 错误提示音）
+        val msg = when (grade) {
+            0 -> "❌ 忘记了 · 10 分钟后再来"
+            1 -> "🤔 模糊 · +6 XP"
+            2 -> "✅ 记得 · +10 XP"
+            else -> "🌟 太简单 · +12 XP"
+        }
+        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+        if (grade == 0) FeedbackSounds.playWrong(context) else FeedbackSounds.playCorrect(context)
         busy = true
         scope.launch {
             val updated = StudyStore.recordAnswer(card.id, grade)

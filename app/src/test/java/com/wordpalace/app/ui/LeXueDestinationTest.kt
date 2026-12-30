@@ -7,13 +7,13 @@ import org.junit.Test
 class LeXueDestinationTest {
 
     @Test
-    fun `four top level destinations in 2 note order`() {
+    fun `five top level destinations in 2_4 note order`() {
         assertEquals(
-            listOf("home", "study", "dict", "mine"),
+            listOf("home", "study", "reading", "library", "mine"),
             LeXueDestination.entries.map { it.route },
         )
         assertEquals(
-            listOf("首页", "学习", "词典", "我的"),
+            listOf("首页", "学习", "阅读", "文库", "我的"),
             LeXueDestination.entries.map { it.label },
         )
     }

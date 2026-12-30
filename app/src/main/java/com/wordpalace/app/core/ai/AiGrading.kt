@@ -40,6 +40,14 @@ object AiGrading {
 用简洁的 Markdown 列表输出，中文讲解，总字数不超过 220 字。
         """.trimIndent()
 
+    /** 2.4：阅读文章 / RSS 摘要的 AI 翻译（只输出译文） */
+    fun translationPrompt(text: String): String =
+        """
+请把下面这段英语内容翻译成自然流畅的简体中文，保留段落结构；只输出译文，不要任何解释或前后缀：
+
+$text
+        """.trimIndent()
+
     /** 2.3：把 OCR / 草稿整理成可复习的文库笔记（结果作为草稿展示，用户确认后才保存） */
     fun libraryPrompt(text: String): String =
         """

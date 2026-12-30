@@ -11,11 +11,12 @@ import java.io.FileOutputStream
 /**
  * 离线 OCR（复用仓库已有 Tesseract 4.9 / libs/tesseract4android.jar + assets/tessdata/eng.traineddata）：
  * - 首次使用把 eng.traineddata 复制到 filesDir/tessdata
- * - 图片从相册 content:// 读取 → 采样缩小到最长边 2000px → 识别英文 / 数字文本
- * - 纯英文模型（eng），中文需要后续换 chi_sim 模型；调用方需在 IO 线程执行
+ * - 合并模型 eng+chi_sim（tessdata_fast，约 6.5MB）：识别英文 / 中文 / 数字印刷体
+ * - 图片从相册 content:// 读取 → 采样缩小到最长边 2000px；调用方需在 IO 线程执行
  */
 object OcrEngine {
-    private const val LANG = "eng"
+    private const val LANG = "eng+chi_sim"
+    private val LANG_FILES = listOf("eng", "chi_sim")
     private var api: TessBaseAPI? = null
 
     @Synchronized
@@ -45,11 +46,13 @@ object OcrEngine {
     private fun ensureEngine(context: Context): TessBaseAPI {
         api?.let { return it }
         val dataDir = context.filesDir
-        val target = File(File(dataDir, "tessdata"), "$LANG.traineddata")
-        if (!target.exists() || target.length() < 1024) {
-            target.parentFile?.mkdirs()
-            context.assets.open("tessdata/$LANG.traineddata").use { input ->
-                FileOutputStream(target).use { output -> input.copyTo(output, 64 * 1024) }
+        for (lang in LANG_FILES) {
+            val target = File(File(dataDir, "tessdata"), "$lang.traineddata")
+            if (!target.exists() || target.length() < 1024) {
+                target.parentFile?.mkdirs()
+                context.assets.open("tessdata/$lang.traineddata").use { input ->
+                    FileOutputStream(target).use { output -> input.copyTo(output, 64 * 1024) }
+                }
             }
         }
         val engine = TessBaseAPI()

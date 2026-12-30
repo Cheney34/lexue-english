@@ -9,7 +9,7 @@
 | [Tesseract4Android](https://github.com/adaptech-cz/Tesseract4Android) 4.9.0 | 离线 OCR 的 Java 封装（`libs/tesseract4android.jar`） | Apache-2.0 | [`LICENSES/Tesseract4Android-LICENSE.txt`](LICENSES/Tesseract4Android-LICENSE.txt) |
 | [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) | OCR 引擎本体（`libtesseract.so`） | Apache-2.0 | [`LICENSES/Tesseract-LICENSE.txt`](LICENSES/Tesseract-LICENSE.txt) |
 | [Leptonica](http://www.leptonica.org/) | Tesseract 依赖的图像处理库（`libleptonica.so`） | BSD-2-Clause | [`LICENSES/Leptonica-LICENSE.txt`](LICENSES/Leptonica-LICENSE.txt) |
-| [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) | 英文识别模型 `app/assets/tessdata/eng.traineddata` | Apache-2.0 | [`LICENSES/tessdata_fast-LICENSE.txt`](LICENSES/tessdata_fast-LICENSE.txt) |
+| [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) | OCR 模型 `app/assets/tessdata/eng.traineddata` 与 2.4 新增中文模型 `chi_sim.traineddata`（tessdata_fast，Apache-2.0） | Apache-2.0 | [`LICENSES/tessdata_fast-LICENSE.txt`](LICENSES/tessdata_fast-LICENSE.txt) |
 | [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | JPEG 编解码（`libjpeg.so`，由 Tesseract4Android 预编译提供） | BSD-3-Clause / IJG | [`LICENSES/libjpeg-turbo-LICENSE.md`](LICENSES/libjpeg-turbo-LICENSE.md) |
 | [libpng](http://www.libpng.org/pub/png/libpng.html) | PNG 编解码（`libpngx.so`，由 Tesseract4Android 预编译提供） | libpng-2.0 | [`LICENSES/libpng-LICENSE.txt`](LICENSES/libpng-LICENSE.txt) |
 | [TodayInHistory](https://github.com/PrintNow/TodayInHistory) | 「历史上的今天」条目（`app/assets/data/history_today.json`，经筛选/清洗） | MIT（Copyright © 2020 Chuwen，数据源自维基百科） | [`LICENSES/TodayInHistory-LICENSE.txt`](LICENSES/TodayInHistory-LICENSE.txt) |
