@@ -11,18 +11,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wordpalace.app.core.datastore.ThemePreferences
 import com.wordpalace.app.core.datastore.ThemeState
 import com.wordpalace.app.core.design.LeXueTheme
+import com.wordpalace.app.core.study.LegacyMigration
+import com.wordpalace.app.core.study.StudyStore
 import com.wordpalace.app.ui.LeXueApp
 import kotlinx.coroutines.launch
 
 /**
- * Phase 1：Compose 主壳入口（原 MainActivity 作为 Legacy WebView 路由保留，不再是 LAUNCHER）。
- * 这里只做一件事：读主题设置 → 套主题 → 进 [LeXueApp]。
+ * 应用入口（2.0）：初始化学习仓库 → 尝试一次性迁移 1.x 旧数据 → 套主题 → 进 [LeXueApp]。
+ * 旧版 WebView 的 MainActivity 已不再作为任何页面入口。
  */
 class LeXueActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        StudyStore.init(applicationContext)
+        LegacyMigration.runIfNeeded(this)
         setContent {
             val prefs = remember { ThemePreferences(applicationContext) }
             val scope = rememberCoroutineScope()
