@@ -75,7 +75,7 @@ export ANDROID_HOME=…/android-sdk JAVA_HOME=…/jdk-17.0.21.1+2
 
 注意：
 - 仓库内不存 SDK 路径：用 `ANDROID_HOME` 环境变量，或本机 `local.properties`（已 gitignore）。
-- 仓库里的 `gradlew` 文件模式是 100644（上传通道不保留可执行位）：首次 clone 后运行 `chmod +x gradlew`，或直接用 `sh gradlew …` / `bash gradlew …`。
+- 仓库里的 `gradlew` 已标记为可执行（100755）；Windows 克隆时若权限位丢失，用 `bash gradlew …` / `sh gradlew …`（Git Bash）或 `gradlew.bat` 即可。
 - 首次构建需联网拉 Gradle 发行版与 maven 依赖（google() + mavenCentral()）。
 - 本沙箱的 Gradle daemon 被沙箱负载强杀后会在 `.gradle/`、`~/.gradle/caches/` 留下 `.lock`，删除 lock 后重试即可（环境问题，与仓库无关）。
 - 本沙箱的 JDK 需要系统 CA（出口网关 CA）才能访问 Google Maven：已把 `/etc/ssl/certs/ca-certificates.crt` 导入 JDK 的 `cacerts`（本机环境操作，不涉及仓库）。
@@ -98,7 +98,7 @@ export ANDROID_HOME=…/android-sdk JAVA_HOME=…/jdk-17.0.21.1+2
 
 ## 7. 已知缺口 / 待确认
 1. 无真机/模拟器：Compose↔Legacy 导航、动态取色、主题持久化只过了编译、单测与 `android preview render` 静态预览（布局/浅深色已目检），交互未人工验收。
-2. 应用名 / 图标：仍是「乐学英语」与旧图标（`version.json` 的 appName 未动）；是否改名「乐学」待确认。
+2. 应用名 / 图标（2026-12-30 已按确认改名）：`version.json` 与 `app/assets/www/version.json` 的 `appName`、`app/res/values/strings.xml` 的 `app_name` 均改为「乐学」；新增自适应图标 `app/res/mipmap-anydpi-v26/ic_launcher.xml`（background = `drawable/ic_launcher_background.xml` 品牌蓝竖向渐变；foreground = `drawable/ic_launcher_foreground.xml`，翻开的书 + 金色四角星火，主体收在 66dp 安全区内；monochrome 复用 foreground）。minSdk 26 起自适应图标全量生效；`tools/make_icon.py` 同步改成同一套矢量几何（书页 + 星火 + 同一渐变），重生成 `mipmap-*dpi/ic_launcher.png`（48/72/96/144/192）作资源兜底；`test/test-runner.js` 与 `test/site/test-runner.js` 的 appName 断言同步改为「乐学」。旧版 WebView 页面内文案（`index.html` 标题栏「乐学英语」等）未动，留待 P5 旧模块原生化时统一。
 3. 版本号：Gradle 同样读 `version.json`（1.3.1 / 10）；D4 的 2.0.0 / 11 在首个 2.0 发布前修改（届时 build.sh 版本一起变）。
 4. debug APK 24 MB、12 个 dex（未混淆）；release 需开 R8（Phase 6）。
 5. `gradle-wrapper.jar`（49,154 字节，SHA-256 `621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8`）是二进制，**未入库**（根目录 `.gitignore` 已忽略）：`gradlew` / `gradlew.bat` 开头加了 bootstrap，首次运行若发现缺失就从 `https://raw.githubusercontent.com/gradle/gradle/v9.9.4/gradle/wrapper/gradle-wrapper.jar` 下载并做 SHA-256 校验（已实测：移走 jar 后 `./gradlew --version` 自动补回并通过校验，与官方 Gradle 9.9.4 仓库内文件逐字节一致）。首次运行需联网。

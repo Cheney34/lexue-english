@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 乐学 launcher 自适应图标前景层（108dp 画布，主体收在中央 66dp 安全区内）：翻开的书 + 星火 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 左页 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M52.4,42.6C46.5,39.2 38.5,38 29.5,39.4L29.5,68.6C38.5,67.2 46.5,68.3 52.4,71.9Z" />
+    <!-- 右页（略偏冷白，做出翻页层级） -->
+    <path
+        android:fillColor="#FFD9E5F6"
+        android:pathData="M55.6,42.6C61.5,39.2 69.5,38 78.5,39.4L78.5,68.6C69.5,67.2 61.5,68.3 55.6,71.9Z" />
+    <!-- 书脊上方的四角星火 -->
+    <path
+        android:fillColor="#FFF0C46A"
+        android:pathData="M54,23.6Q54.9,27.7 58.5,28.6Q54.9,29.5 54,33.6Q53.1,29.5 49.5,28.6Q53.1,27.7 54,23.6Z" />
+</vector>

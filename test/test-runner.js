@@ -1366,7 +1366,7 @@
             ? (heads.length + ' 个历史版本 / ' + items.length + ' 条改动') : false;
         });
       }); })
-      .then(function () { return check('版本: 应用名已是「乐学英语」', function () {
+      .then(function () { return check('版本: 应用名已是「乐学」', function () {
         // 应用名体现在三处：页面标题、version.json、Android 清单的 launcher label
         // （清单里的那份由构建脚本校验，浏览器里查不到）。
         // 标题栏显示的是当前页名，所以只校验页面标题与 version.json。
@@ -1374,7 +1374,7 @@
         App.go('books');
         return wait(700).then(function () {
           var card = document.querySelector('#screen .card');
-          var ok = document.title.indexOf('乐学英语') >= 0 && (!v || v.appName === '乐学英语');
+          var ok = document.title.indexOf('乐学英语') >= 0 && (!v || v.appName === '乐学');
           return ok ? ('页面标题=「' + document.title + '」，version.json appName=「' +
                        (v ? v.appName : '?') + '」') : false;
         });
