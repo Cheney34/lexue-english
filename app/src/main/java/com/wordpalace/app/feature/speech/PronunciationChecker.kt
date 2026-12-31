@@ -51,6 +51,8 @@ import com.wordpalace.app.ui.components.PushButton
 fun PronunciationChecker(
     word: String,
     modifier: Modifier = Modifier,
+    isSentence: Boolean = false,
+    onScored: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     var hasPermission by remember {
@@ -58,23 +60,24 @@ fun PronunciationChecker(
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         )
     }
-    var listening by remember(word) { mutableStateOf(false) }
-    var partial by remember(word) { mutableStateOf("") }
-    var result by remember(word) { mutableStateOf<PronounceResult?>(null) }
-    var error by remember(word) { mutableStateOf<String?>(null) }
+    var listening by remember(word, isSentence) { mutableStateOf(false) }
+    var partial by remember(word, isSentence) { mutableStateOf("") }
+    var result by remember(word, isSentence) { mutableStateOf<PronounceResult?>(null) }
+    var error by remember(word, isSentence) { mutableStateOf<String?>(null) }
     val engine by SpeechEngineStore.state.collectAsStateWithLifecycle()
 
-    val listener = remember(word, engine) {
+    val listener = remember(word, isSentence, engine) {
         SpeechSessionFactory.create(
             context = context.applicationContext,
             languageTag = "en-US",
             onPartial = { partial = it },
             onFinal = { heard ->
                 partial = heard
-                val r = PronunciationScore.evaluate(word, heard)
+                val r = if (isSentence) PronunciationScore.evaluateSentence(word, heard) else PronunciationScore.evaluate(word, heard)
                 result = r
                 listening = false
                 if (r.score >= 75) FeedbackSounds.playCorrect(context) else FeedbackSounds.playWrong(context)
+                onScored(r.score)
             },
             onError = { msg ->
                 error = msg
@@ -82,7 +85,7 @@ fun PronunciationChecker(
             },
         )
     }
-    DisposableEffect(word, engine) {
+    DisposableEffect(word, isSentence, engine) {
         onDispose { listener.destroy() }
     }
 
@@ -111,7 +114,7 @@ fun PronunciationChecker(
         val r = result
         if (r == null) {
             Text(
-                text = "读出这个单词，识别后自动打分",
+                text = if (isSentence) "读出这个句子，识别后自动打分" else "读出这个单词，识别后自动打分",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -129,7 +132,7 @@ fun PronunciationChecker(
                 height = 48.dp,
             )
             if (listening) {
-                Text(text = "请清晰读出单词…", style = MaterialTheme.typography.bodySmall)
+                Text(text = if (isSentence) "请清晰读出整个句子…" else "请清晰读出单词…", style = MaterialTheme.typography.bodySmall)
             }
             if (partial.isNotEmpty()) {
                 Text(text = "识别中：$partial", style = MaterialTheme.typography.bodyMedium)
@@ -147,19 +150,36 @@ fun PronunciationChecker(
                 fontWeight = FontWeight.Bold,
             )
             Text(text = r.verdict, style = MaterialTheme.typography.titleSmall)
-            Text(
-                text = buildAnnotatedString {
-                    r.letters.forEach { lf ->
-                        withStyle(
-                            SpanStyle(
-                                color = if (lf.ok) DuoGreen else DuoRed,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        ) { append(lf.ch) }
-                    }
-                },
-                style = MaterialTheme.typography.titleLarge,
-            )
+            if (r.words.isNotEmpty()) {
+                Text(
+                    text = buildAnnotatedString {
+                        r.words.forEachIndexed { i, wf ->
+                            if (i > 0) append(" ")
+                            withStyle(
+                                SpanStyle(
+                                    color = if (wf.ok) DuoGreen else DuoRed,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            ) { append(wf.word) }
+                        }
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            } else {
+                Text(
+                    text = buildAnnotatedString {
+                        r.letters.forEach { lf ->
+                            withStyle(
+                                SpanStyle(
+                                    color = if (lf.ok) DuoGreen else DuoRed,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            ) { append(lf.ch) }
+                        }
+                    },
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            }
             Text(
                 text = "听到：${r.heard}",
                 style = MaterialTheme.typography.bodySmall,
